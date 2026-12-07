@@ -10,10 +10,11 @@
 - Bound network timeouts and response size
 - Cache valid configuration for offline fallback
 - Respect explicit registry disable/unregister decisions rather than reviving cached config
+- Optionally pin registered package signing-certificate fingerprints
 
 ## Stage 3 — popup UI (implemented; device QA pending)
 - Native welcome popup with title/message
-- Optional social links
+- Optional HTTPS social links
 - Local “don't show again” preference
 - Configurable repeat behavior
 
@@ -31,7 +32,7 @@
 - Validate on a physical Android device and across API levels
 
 ## Stage 6 — release readiness (not complete)
-- Resolve any remaining CI/compiler/test failures
+- Resolve remaining CI/compiler/test failures
 - Inspect generated AAR and demo APK
 - Verify popup behavior, cache fallback, disabled registry, and update states on-device
 - Add release notes, version tags, and signed distribution only after validation
