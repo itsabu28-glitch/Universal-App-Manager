@@ -20,10 +20,20 @@ final class ConfigClient {
     private ConfigClient() {}
 
     static JSONObject fetchConfigForPackage(Context context, String packageName) throws Exception {
+        if (context == null) throw new IllegalArgumentException("Context cannot be null");
+        if (packageName == null || packageName.trim().isEmpty()) {
+            throw new IllegalArgumentException("Package name cannot be empty");
+        }
+        Context appContext = context.getApplicationContext();
+        if (appContext == null) appContext = context;
+        final Context safeContext = appContext;
         String key = "config_" + packageName;
+
         try {
             JSONObject registry = getJson("config/apps.json");
-            if (registry.optInt("schemaVersion", -1) != 1) throw new PermanentConfigException("Unsupported registry schema");
+            if (registry.optInt("schemaVersion", -1) != 1) {
+                throw new PermanentConfigException("Unsupported registry schema");
+            }
             JSONArray apps = registry.optJSONArray("apps");
             if (apps == null) throw new PermanentConfigException("Registry apps missing");
 
@@ -32,7 +42,9 @@ final class ConfigClient {
             for (int i = 0; i < apps.length(); i++) {
                 JSONObject app = apps.optJSONObject(i);
                 if (app != null && packageName.equals(app.optString("packageName"))) {
-                    if (!app.optBoolean("enabled", false)) throw new NotRegisteredException("This package is disabled in the app registry");
+                    if (!app.optBoolean("enabled", false)) {
+                        throw new NotRegisteredException("This package is disabled in the app registry");
+                    }
                     path = app.optString("configPath", "");
                     expectedFingerprint = app.optString("expectedSigningCertificateSha256", "").trim();
                     break;
@@ -44,10 +56,12 @@ final class ConfigClient {
             }
 
             if (!expectedFingerprint.isEmpty()) {
-                if (!expectedFingerprint.matches("(?i)[0-9a-f]{64}")) throw new SecurityException("Invalid registered signing certificate fingerprint");
+                if (!expectedFingerprint.matches("(?i)[0-9a-f]{64}")) {
+                    throw new SecurityException("Invalid registered signing certificate fingerprint");
+                }
                 final AppIdentity identity;
                 try {
-                    identity = AppIdentity.read(context);
+                    identity = AppIdentity.read(safeContext);
                 } catch (Exception verificationError) {
                     throw new SecurityException("Unable to verify installed app signing certificate", verificationError);
                 }
@@ -63,14 +77,14 @@ final class ConfigClient {
             } catch (IllegalArgumentException invalid) {
                 throw new PermanentConfigException("Remote configuration failed validation", invalid);
             }
-            context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            safeContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                     .edit().putString(key, config.toString()).apply();
             return config;
         } catch (NotRegisteredException | SecurityException | PermanentConfigException error) {
-            // Do not let stale cache bypass registry decisions, identity checks, or invalid server data.
+            // Stale cache must never bypass registry decisions, identity checks, or invalid server data.
             throw error;
         } catch (Exception networkOrTransientError) {
-            String cached = context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            String cached = safeContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                     .getString(key, null);
             if (cached != null) {
                 JSONObject config = new JSONObject(cached);
@@ -92,8 +106,13 @@ final class ConfigClient {
             connection.setInstanceFollowRedirects(false);
             connection.setRequestProperty("Accept", "application/json");
             int status = connection.getResponseCode();
+            if (status >= 300 && status < 400) {
+                throw new PermanentConfigException("Unexpected config redirect HTTP " + status);
+            }
+            if (status >= 400 && status < 500) {
+                throw new PermanentConfigException("Config HTTP " + status);
+            }
             if (status < 200 || status >= 300) {
-                if (status >= 400 && status < 500) throw new PermanentConfigException("Config HTTP " + status);
                 throw new IOException("Temporary config HTTP " + status);
             }
 
@@ -102,7 +121,9 @@ final class ConfigClient {
                 byte[] buffer = new byte[4096];
                 int count;
                 while ((count = input.read(buffer)) != -1) {
-                    if (output.size() + count > MAX_BYTES) throw new PermanentConfigException("Config response too large");
+                    if (output.size() + count > MAX_BYTES) {
+                        throw new PermanentConfigException("Config response too large");
+                    }
                     output.write(buffer, 0, count);
                 }
                 try {
