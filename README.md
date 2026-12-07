@@ -16,7 +16,7 @@ Android library for remotely configured welcome/social popups, per-package JSON 
 - Persistent “don't show again” preference and configurable dismissal behavior
 - Package name, version code, and signing-certificate fingerprint reader
 - Update-policy evaluation for disabled/current/available/minimum-required states; no silent APK download or installation
-- Sample host app, JSON examples, JSON Schema files, integration docs, and unit tests
+- Sample host app, JSON examples, JSON Schema files, integration docs, and 44 unit-test cases
 
 ## Quick start
 
@@ -48,7 +48,7 @@ gradle :core:testDebugUnitTest
 gradle :core:assembleRelease :sample:assembleDebug
 ```
 
-The GitHub Actions workflow runs unit tests, assembles the release AAR and sample debug APK, and uploads both artifacts. Use the workflow's **Run workflow** action for a manual validation run when a commit made through an automation integration does not trigger a push event.
+The GitHub Actions workflow runs unit tests, assembles the release AAR and sample debug APK, and uploads both artifacts. Use the workflow's **Run workflow** action for a manual validation run when an automation integration does not trigger a push event; manual dispatch requires the workflow to exist on the repository's default branch.
 
 The sample registry entry is fetched from the repository's `main` branch and becomes available after this feature is merged there.
 
