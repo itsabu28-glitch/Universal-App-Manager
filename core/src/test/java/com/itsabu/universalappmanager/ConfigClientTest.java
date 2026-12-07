@@ -20,54 +20,38 @@ public class ConfigClientTest {
                 "com.example.two");
         assertEquals("config/two.json", result.configPath);
     }
-
-    @Test(expected = Exception.class)
-    public void rejectsUnknownPackage() throws Exception {
-        ConfigClient.resolveRegistryEntry(registry(entry("com.example.one", "true", "config/one.json")),
-                "com.example.missing");
+    @Test(expected = Exception.class) public void rejectsUnknownPackage() throws Exception {
+        ConfigClient.resolveRegistryEntry(registry(entry("com.example.one", "true", "config/one.json")), "com.example.missing");
     }
-
-    @Test(expected = Exception.class)
-    public void rejectsDisabledPackage() throws Exception {
-        ConfigClient.resolveRegistryEntry(registry(entry("com.example.one", "false", "config/one.json")),
-                "com.example.one");
+    @Test(expected = Exception.class) public void rejectsDisabledPackage() throws Exception {
+        ConfigClient.resolveRegistryEntry(registry(entry("com.example.one", "false", "config/one.json")), "com.example.one");
     }
-
-    @Test(expected = Exception.class)
-    public void rejectsDuplicatePackageRegistration() throws Exception {
+    @Test(expected = Exception.class) public void rejectsDuplicatePackageRegistration() throws Exception {
         String item = entry("com.example.one", "true", "config/one.json");
         ConfigClient.resolveRegistryEntry(registry(item + "," + item), "com.example.one");
     }
-
-    @Test(expected = Exception.class)
-    public void rejectsStringEnabledFlag() throws Exception {
-        ConfigClient.resolveRegistryEntry(registry(entry("com.example.one", "\"true\"", "config/one.json")),
-                "com.example.one");
+    @Test(expected = Exception.class) public void rejectsStringEnabledFlag() throws Exception {
+        ConfigClient.resolveRegistryEntry(registry(entry("com.example.one", "\"true\"", "config/one.json")), "com.example.one");
     }
-
-    @Test(expected = Exception.class)
-    public void rejectsPathTraversal() throws Exception {
-        ConfigClient.resolveRegistryEntry(registry(entry("com.example.one", "true", "config/../secret.json")),
-                "com.example.one");
+    @Test(expected = Exception.class) public void rejectsPathTraversal() throws Exception {
+        ConfigClient.resolveRegistryEntry(registry(entry("com.example.one", "true", "config/../secret.json")), "com.example.one");
     }
-
-    @Test(expected = Exception.class)
-    public void rejectsMalformedFingerprint() throws Exception {
+    @Test(expected = Exception.class) public void rejectsMalformedFingerprint() throws Exception {
         ConfigClient.resolveRegistryEntry(registry("{\"id\":\"demo\",\"packageName\":\"com.example.one\","
-                + "\"enabled\":true,\"configPath\":\"config/one.json\",\"expectedSigningCertificateSha256\":\"bad\"}"),
-                "com.example.one");
+                + "\"enabled\":true,\"configPath\":\"config/one.json\",\"expectedSigningCertificateSha256\":\"bad\"}"), "com.example.one");
     }
-
     @Test public void acceptsFreshCacheWithinSevenDays() {
         assertTrue(ConfigClient.isCacheFresh(1_000L, 1_000L + 7L * 24 * 60 * 60 * 1000));
     }
-
     @Test public void rejectsExpiredCache() {
         assertFalse(ConfigClient.isCacheFresh(1_000L, 1_001L + 7L * 24 * 60 * 60 * 1000));
     }
-
     @Test public void rejectsMissingOrFutureCacheTimestamp() {
         assertFalse(ConfigClient.isCacheFresh(0L, 10_000L));
         assertFalse(ConfigClient.isCacheFresh(20_000L, 10_000L));
+    }
+    @Test(expected = ConfigClient.PermanentConfigException.class)
+    public void invalidRemoteConfigIsPermanentAndCannotUseStaleCache() throws Exception {
+        ConfigClient.validateRemoteConfig(new JSONObject("{\"schemaVersion\":1,\"popup\":{\"title\":123,\"message\":\"hello\"}}"));
     }
 }

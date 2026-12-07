@@ -46,8 +46,7 @@ final class ConfigClient {
                 }
             }
 
-            JSONObject config = getJson(entry.configPath);
-            ConfigValidator.validate(config);
+            JSONObject config = validateRemoteConfig(getJson(entry.configPath));
             safeContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                     .putString(key, config.toString())
                     .putLong(key + CACHE_TIME_SUFFIX, System.currentTimeMillis())
@@ -67,6 +66,15 @@ final class ConfigClient {
                 return config;
             }
             throw networkOrTransientError;
+        }
+    }
+
+    static JSONObject validateRemoteConfig(JSONObject config) throws PermanentConfigException {
+        try {
+            ConfigValidator.validate(config);
+            return config;
+        } catch (IllegalArgumentException invalid) {
+            throw new PermanentConfigException("Remote configuration failed validation", invalid);
         }
     }
 
@@ -186,7 +194,7 @@ final class ConfigClient {
         NotRegisteredException(String message) { super(message); }
     }
 
-    private static final class PermanentConfigException extends Exception {
+    static final class PermanentConfigException extends Exception {
         PermanentConfigException(String message) { super(message); }
         PermanentConfigException(String message, Throwable cause) { super(message, cause); }
     }
