@@ -10,12 +10,12 @@ final class ConfigValidator {
     private ConfigValidator() {}
 
     static void validate(JSONObject config) {
-        if (config == null || config.optInt("schemaVersion", -1) != 1) {
+        Object schema = config == null ? null : config.opt("schemaVersion");
+        if (!(schema instanceof Number) || ((Number) schema).doubleValue() != 1.0d) {
             throw new IllegalArgumentException("Unsupported configuration schema");
         }
         optionalBoolean(config, "enabled", true);
-        JSONObject popup = config.optJSONObject("popup");
-        if (popup == null) throw new IllegalArgumentException("Missing popup configuration");
+        JSONObject popup = requiredObject(config, "popup");
         required(popup, "title", 120);
         required(popup, "message", 2000);
         optionalBoolean(popup, "enabled", true);
@@ -23,7 +23,7 @@ final class ConfigValidator {
         optionalBoolean(popup, "showAgainAfterClose", true);
         optionalBoolean(popup, "allowDontShowAgain", true);
 
-        JSONObject profile = config.optJSONObject("profile");
+        JSONObject profile = optionalObject(config, "profile");
         if (profile != null) {
             boundedOptional(profile, "displayName", 80);
             boundedOptional(profile, "description", 500);
@@ -32,8 +32,8 @@ final class ConfigValidator {
                 throw new IllegalArgumentException("Profile avatar must use a valid HTTPS URL");
             }
         }
-        validateSocialLinks(config.optJSONArray("socialLinks"));
-        validateUpdate(config.optJSONObject("update"));
+        validateSocialLinks(optionalArray(config, "socialLinks"));
+        validateUpdate(optionalObject(config, "update"));
     }
 
     private static void validateSocialLinks(JSONArray links) {
@@ -84,6 +84,26 @@ final class ConfigValidator {
         } catch (java.net.URISyntaxException error) {
             return false;
         }
+    }
+
+    private static JSONObject requiredObject(JSONObject object, String key) {
+        Object raw = object.opt(key);
+        if (!(raw instanceof JSONObject)) throw new IllegalArgumentException("Invalid object field: " + key);
+        return (JSONObject) raw;
+    }
+
+    private static JSONObject optionalObject(JSONObject object, String key) {
+        if (!object.has(key)) return null;
+        Object raw = object.opt(key);
+        if (!(raw instanceof JSONObject)) throw new IllegalArgumentException("Invalid object field: " + key);
+        return (JSONObject) raw;
+    }
+
+    private static JSONArray optionalArray(JSONObject object, String key) {
+        if (!object.has(key)) return null;
+        Object raw = object.opt(key);
+        if (!(raw instanceof JSONArray)) throw new IllegalArgumentException("Invalid array field: " + key);
+        return (JSONArray) raw;
     }
 
     private static void required(JSONObject object, String key, int maxLength) {

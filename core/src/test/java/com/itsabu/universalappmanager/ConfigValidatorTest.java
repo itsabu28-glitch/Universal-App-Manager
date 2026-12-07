@@ -14,6 +14,9 @@ public class ConfigValidatorTest {
     @Test(expected=IllegalArgumentException.class) public void rejectsUnknownSchema() throws Exception {
         ConfigValidator.validate(new JSONObject("{\"schemaVersion\":2,\"popup\":{\"title\":\"Hi\",\"message\":\"Welcome\"}}"));
     }
+    @Test(expected=IllegalArgumentException.class) public void rejectsStringSchemaVersion() throws Exception {
+        ConfigValidator.validate(new JSONObject("{\"schemaVersion\":\"1\",\"popup\":{\"title\":\"Hi\",\"message\":\"Welcome\"}}"));
+    }
     @Test(expected=IllegalArgumentException.class) public void rejectsUnsafeSocialUrl() throws Exception {
         ConfigValidator.validate(config(",\"socialLinks\":[{\"url\":\"javascript:alert(1)\"}]"));
     }
@@ -49,5 +52,11 @@ public class ConfigValidatorTest {
     }
     @Test(expected=IllegalArgumentException.class) public void rejectsNullOptionalString() throws Exception {
         ConfigValidator.validate(config(",\"profile\":{\"displayName\":null}"));
+    }
+    @Test(expected=IllegalArgumentException.class) public void rejectsNonArraySocialLinks() throws Exception {
+        ConfigValidator.validate(config(",\"socialLinks\":{\"enabled\":true}"));
+    }
+    @Test(expected=IllegalArgumentException.class) public void rejectsNonObjectProfile() throws Exception {
+        ConfigValidator.validate(config(",\"profile\":\"profile\""));
     }
 }
