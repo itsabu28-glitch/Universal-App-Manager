@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/uam/apps.schema.json",
+  "title": "Universal App Manager package registry",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "apps"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "apps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "packageName",
+          "enabled",
+          "configPath"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+          },
+          "packageName": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+(\\\\.[A-Za-z0-9_]+)+$"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "configPath": {
+            "type": "string",
+            "pattern": "^config/(?!.*\\\\.\\\\.)[A-Za-z0-9._/-]+\\\\.json$"
+          },
+          "expectedSigningCertificateSha256": {
+            "type": "string",
+            "pattern": "^$|^[A-Fa-f0-9]{64}$"
+          },
+          "latestVersionCode": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minimumVersionCode": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,24 +1,26 @@
 # Universal App Manager
 
-Android library for configurable welcome/social popups, remote per-package JSON configuration, app identity metadata, and update-policy evaluation.
+Android library for remotely configured welcome/social popups, per-package JSON configuration, installed-app identity, and update-policy evaluation.
 
 ## Modules
 - `:core`: Android library (minSdk 23, compileSdk 35)
-- `:sample`: minimal host application demonstrating asynchronous SDK initialization and popup rendering
+- `:sample`: host application demonstrating asynchronous SDK initialization and popup rendering
 
-## Implemented
-- Exact package-name registry lookup
-- Schema validation, bounded HTTP response size, HTTPS-only links, and per-package offline cache
-- Cached configuration is used only for transient/network failures; registry disablement, certificate mismatch, invalid JSON, invalid schema, and client errors do not fall back to stale cache
-- Optional signing-certificate SHA-256 pinning
-- Native scrollable welcome popup and persistent “don't show again” choice
-- Package name, version code, and signing certificate SHA-256 fingerprint reader
-- Update-policy evaluation (metadata only; no silent APK download or installation)
-- Unit tests for configuration validation, update policy, and SHA-256 helpers
+## Features
+- Exact package-name lookup in a typed remote registry; duplicate and malformed registrations are rejected
+- Strict JSON schema/type checks, HTTPS-only external URLs, bounded 256 KiB responses, and bounded HTTP timeouts
+- Per-package offline cache, accepted only for transient/network failures and only for up to 7 days after successful refresh
+- No stale-cache fallback for registry disablement/unregistration, certificate mismatch, redirects, HTTP client errors, oversized responses, or malformed configuration
+- Optional current APK signing-certificate SHA-256 pinning; unsupported multiple-current-signer pinning is rejected
+- Native scrollable welcome popup with optional profile text and social links
+- Persistent “don't show again” preference and configurable dismissal behavior
+- Package name, version code, and signing-certificate fingerprint reader
+- Update-policy evaluation for disabled/current/available/minimum-required states; no silent APK download or installation
+- Sample host app, JSON examples, JSON Schema files, integration docs, and unit tests
 
 ## Quick start
 
-The library manifest contributes the `INTERNET` permission. Add the built AAR to your Android app and call the SDK from an Activity after its content is ready:
+The library manifest contributes the `INTERNET` permission. Add the built AAR to your Android app and call the SDK after the Activity's content is ready:
 
 ```java
 UniversalAppManager.initialize(this, new UniversalAppManager.ConfigCallback() {
@@ -35,7 +37,7 @@ UniversalAppManager.initialize(this, new UniversalAppManager.ConfigCallback() {
 });
 ```
 
-Network work runs on a background executor; callbacks are delivered on the main thread. A null context is reported through `onError` on the main thread when a callback is supplied. Do not block app startup while waiting for optional remote configuration.
+Network work runs on a background executor; callbacks are delivered on the main thread. The popup helper is safe to call from any thread and posts UI work to the main thread. A null context is reported through `onError` when a callback is supplied. Do not block app startup while waiting for optional remote configuration.
 
 ## Build
 
@@ -46,7 +48,9 @@ gradle :core:testDebugUnitTest
 gradle :core:assembleRelease :sample:assembleDebug
 ```
 
-The sample's registry entry becomes available from the configured `main` branch after this feature is merged there. Until then, the sample cannot load that remote entry from the production URL.
+The GitHub Actions workflow runs unit tests, assembles the release AAR and sample debug APK, and uploads both artifacts. Use the workflow's **Run workflow** action for a manual validation run when a commit made through an automation integration does not trigger a push event.
+
+The sample registry entry is fetched from the repository's `main` branch and becomes available after this feature is merged there.
 
 See `docs/CONFIGURATION.md`, `docs/UPDATE_POLICY.md`, `docs/SAMPLE_APP.md`, and `docs/MT_MANAGER_INTEGRATION.md`.
 
@@ -56,4 +60,4 @@ SHA-256 fingerprints identify signing certificates; they do not make a client ta
 
 ## Validation status
 
-The Android build workflow is configured, but its recent GitHub Actions runs have failed before exposing any jobs. A successful CI build and physical-device QA are still required before release.
+The source, tests, and Android workflow are prepared. A successful CI run and physical-device QA are still required before release. The current environment has no Gradle installation or Android SDK, so it cannot produce a verified AAR/APK locally.

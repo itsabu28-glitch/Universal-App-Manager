@@ -5,12 +5,12 @@
 - [ ] Sample debug APK builds successfully
 - [ ] AAR contains public API and merged INTERNET permission
 - [ ] Sample app loads its package-specific remote config after the PR is merged to main
-- [ ] First-launch popup displays correctly
+- [ ] First-launch popup displays and scrolls correctly
 - [ ] “Don't show again” persists after process restart
-- [ ] Disabled registry entry blocks cached popup config
+- [ ] Disabled/unregistered registry entry blocks cached popup config
 - [ ] Signing-certificate mismatch blocks remote and cached config when pinning is configured
-- [ ] Offline startup uses a previously cached valid config
-- [ ] Invalid JSON/schema and oversized responses are rejected
+- [ ] Offline startup uses a previously cached valid config only within seven days
+- [ ] Expired cache, invalid JSON/schema, unsafe URLs, and oversized responses are rejected
 - [ ] Update policy handles disabled/current/available/minimum-required states
 - [ ] Update URL accepts valid HTTPS only
 - [ ] Certificate fingerprint matches Android signing certificate output
