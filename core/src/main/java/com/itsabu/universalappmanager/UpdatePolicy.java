@@ -26,12 +26,17 @@ public final class UpdatePolicy {
 
     public static Result evaluate(JSONObject config, long installedVersionCode) {
         if (installedVersionCode < 0) throw new IllegalArgumentException("Installed version code cannot be negative");
-        if (config == null || !config.optBoolean("enabled", true)) {
+        if (config == null || !readBoolean(config, "enabled", true)) {
             return new Result(Status.DISABLED, installedVersionCode, 0, "", "");
         }
 
-        JSONObject update = config.optJSONObject("update");
-        if (update == null || !update.optBoolean("enabled", false)) {
+        if (!config.has("update")) {
+            return new Result(Status.DISABLED, installedVersionCode, 0, "", "");
+        }
+        Object rawUpdate = config.opt("update");
+        if (!(rawUpdate instanceof JSONObject)) throw new IllegalArgumentException("Update policy must be an object");
+        JSONObject update = (JSONObject) rawUpdate;
+        if (!readBoolean(update, "enabled", false)) {
             return new Result(Status.DISABLED, installedVersionCode, 0, "", "");
         }
 
@@ -39,15 +44,29 @@ public final class UpdatePolicy {
         long minimum = ConfigValidator.requiredVersionCode(update, "minimumVersionCode");
         if (minimum > latest) throw new IllegalArgumentException("Invalid update version policy");
 
-        String url = update.optString("downloadUrl", "").trim();
+        String url = readString(update, "downloadUrl", "").trim();
         if (!ConfigValidator.isValidHttpsUrl(url)) {
             throw new IllegalArgumentException("Update download URL must be a valid HTTPS URL");
         }
-        String message = update.optString("message", "Update available");
+        String message = readString(update, "message", "Update available");
         if (message.length() > 500) throw new IllegalArgumentException("Update message is too long");
 
         Status status = installedVersionCode < minimum ? Status.MINIMUM_VERSION_REQUIRED
                 : installedVersionCode < latest ? Status.UPDATE_AVAILABLE : Status.CURRENT;
         return new Result(status, latest, minimum, url, message);
+    }
+
+    private static boolean readBoolean(JSONObject object, String key, boolean defaultValue) {
+        if (!object.has(key)) return defaultValue;
+        Object raw = object.opt(key);
+        if (!(raw instanceof Boolean)) throw new IllegalArgumentException("Invalid boolean field: " + key);
+        return (Boolean) raw;
+    }
+
+    private static String readString(JSONObject object, String key, String defaultValue) {
+        if (!object.has(key)) return defaultValue;
+        Object raw = object.opt(key);
+        if (!(raw instanceof String)) throw new IllegalArgumentException("Invalid string field: " + key);
+        return (String) raw;
     }
 }
