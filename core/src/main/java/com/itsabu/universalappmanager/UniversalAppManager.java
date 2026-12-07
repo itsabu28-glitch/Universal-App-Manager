@@ -15,13 +15,24 @@ public final class UniversalAppManager {
  private UniversalAppManager(){}
  public interface ConfigCallback { void onLoaded(JSONObject config); void onError(Exception error); }
  public static void initialize(Context context,ConfigCallback callback){
-  final Context app=context.getApplicationContext();
-  EXECUTOR.execute(()->{try{JSONObject config=ConfigClient.fetchConfigForPackage(app,app.getPackageName());if(callback!=null)MAIN.post(()->callback.onLoaded(config));}
+  if(context==null){
+   if(callback!=null) MAIN.post(()->callback.onError(new IllegalArgumentException("Context cannot be null")));
+   return;
+  }
+  Context app=context.getApplicationContext();
+  if(app==null) app=context;
+  final Context safeContext=app;
+  EXECUTOR.execute(()->{try{JSONObject config=ConfigClient.fetchConfigForPackage(safeContext,safeContext.getPackageName());if(callback!=null)MAIN.post(()->callback.onLoaded(config));}
    catch(Exception error){if(callback!=null)MAIN.post(()->callback.onError(error));}});
  }
  /** Call from the host Activity after its content view is ready. */
  public static void showWelcomeIfNeeded(Activity activity,JSONObject config){WelcomePopup.showIfEnabled(activity,config);}
  public static boolean shouldShowWelcome(Context context){return !prefs(context).getBoolean(KEY_DONT_SHOW,false);}
  public static void setDontShowWelcomeAgain(Context context,boolean dontShow){prefs(context).edit().putBoolean(KEY_DONT_SHOW,dontShow).apply();}
- private static SharedPreferences prefs(Context c){return c.getApplicationContext().getSharedPreferences(PREFS_NAME,Context.MODE_PRIVATE);}
+ private static SharedPreferences prefs(Context context){
+  if(context==null) throw new IllegalArgumentException("Context cannot be null");
+  Context app=context.getApplicationContext();
+  if(app==null) app=context;
+  return app.getSharedPreferences(PREFS_NAME,Context.MODE_PRIVATE);
+ }
 }

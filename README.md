@@ -35,7 +35,7 @@ UniversalAppManager.initialize(this, new UniversalAppManager.ConfigCallback() {
 });
 ```
 
-Network work runs on a background executor; callbacks are delivered on the main thread. Do not block app startup while waiting for optional remote configuration.
+Network work runs on a background executor; callbacks are delivered on the main thread. A null context is reported through `onError` on the main thread when a callback is supplied. Do not block app startup while waiting for optional remote configuration.
 
 ## Build
 
