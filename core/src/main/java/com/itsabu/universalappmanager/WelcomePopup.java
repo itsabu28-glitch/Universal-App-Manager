@@ -30,6 +30,25 @@ final class WelcomePopup {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(padding, padding / 2, padding, 0);
 
+        JSONObject profile = config.optJSONObject("profile");
+        if (profile != null) {
+            String displayName = profile.optString("displayName", "").trim();
+            if (!displayName.isEmpty()) {
+                TextView name = new TextView(activity);
+                name.setText(displayName);
+                name.setTextSize(20);
+                name.setTypeface(null, android.graphics.Typeface.BOLD);
+                content.addView(name);
+            }
+            String description = profile.optString("description", "").trim();
+            if (!description.isEmpty()) {
+                TextView details = new TextView(activity);
+                details.setText(description);
+                details.setTextSize(14);
+                content.addView(details);
+            }
+        }
+
         TextView message = new TextView(activity);
         message.setText(popup.optString("message", ""));
         message.setTextSize(16);
@@ -68,12 +87,15 @@ final class WelcomePopup {
         AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle(popup.optString("title", "Welcome"))
                 .setView(scrollableContent)
-                .setPositiveButton("Close", (ignored, which) -> {
-                    if (dontShowAgain.isChecked() || !popup.optBoolean("showAgainAfterClose", true)) {
-                        UniversalAppManager.setDontShowWelcomeAgain(activity, true);
-                    }
-                })
+                .setPositiveButton("Close", null)
                 .create();
+
+        // Apply close policy for every dismissal path (button, Back, or outside tap).
+        dialog.setOnDismissListener(ignored -> {
+            if (dontShowAgain.isChecked() || !popup.optBoolean("showAgainAfterClose", true)) {
+                UniversalAppManager.setDontShowWelcomeAgain(activity, true);
+            }
+        });
         dialog.show();
     }
 }
