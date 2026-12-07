@@ -1,36 +1,29 @@
 # Development roadmap
+## Stage 1 — repository foundation (complete)
+- Android library module and Java public API skeleton
+- Remote JSON examples, SHA-256 helper, MT Manager notes
 
-## Stage 1 — repository foundation (created)
-- Android library module in Java
-- Remote JSON configuration examples
-- SHA-256 utility helpers
-- MT Manager integration notes
-- Main-thread callback delivery
-- Internet permission declared by the library manifest
+## Stage 2 — configuration engine (implemented; device validation pending)
+- Fetch app registry and match exact installed package name
+- Resolve per-app config path and validate schema
+- Bounded HTTP timeouts and response size
+- Per-package offline cache
 
-## Stage 2 — configuration engine
-- Fetch the app registry
-- Select the app entry by the installed package name
-- Validate schema version and required fields
-- Add bounded timeouts, response-size limits, and safe offline fallback
-- Cache only what is needed for reliable startup
+## Stage 3 — popup UI (implemented; visual/device QA pending)
+- Native welcome/social popup
+- Local “don't show again” choice
+- Configurable title, message, enabled links
 
-## Stage 3 — user interface
-- Welcome/social popup with configurable profile and links
-- Close versus “don't show again” behavior
-- Accessible light/dark styling and responsive layouts
+## Stage 4 — app identity (initial implementation)
+- Read package name and version code
+- Read signing certificate SHA-256
+- Trusted fingerprint provisioning and update policy still require a defined secure backend
 
-## Stage 4 — app identity and update policy
-- Read installed signing-certificate SHA-256 using Android package APIs
-- Compare against a trusted expected fingerprint
-- Implement minimum/latest version policy
-- Treat client-side checks as tamperable; enforce protected services server-side
+## Stage 5 — integration and validation (not complete)
+- Build AAR and test in a sample host app
+- Test Android API levels and offline/network failure cases
+- Add app-specific adapters only for apps the owner is authorized to modify
+- Evaluate DEX/Smali integration only after stable AAR validation
 
-## Stage 5 — integration and validation
-- Build and test an AAR in a sample app
-- Add app-specific integration adapters
-- Only then evaluate DEX/Smali integration for APKs the owner is authorized to modify
-- Test on multiple Android versions and devices
-
-## Out of scope for a client-only guarantee
-No local DEX, APK check, or non-dismissible screen can be made impossible to patch on a device controlled by the user. Do not store secrets in the public repository.
+## Security boundary
+No local DEX/APK check or client-side mandatory screen can be guaranteed unpatchable on a device controlled by the user. Do not store secrets in this public repository.

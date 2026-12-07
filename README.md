@@ -1,37 +1,36 @@
 # Universal App Manager
+Reusable Android library for displaying a configurable app information popup, loading remote JSON configuration, and reading app identity/integrity metadata.
 
-Reusable Android library for displaying a configurable app information popup, loading remote JSON configuration, and checking app identity/integrity.
+## Current implementation
+- Java Android library module (`:core`), minSdk 23 / compileSdk 35
+- Remote app registry lookup by exact installed package name
+- Per-app JSON configuration with schema validation, response-size limits, HTTPS transport, and per-package offline cache
+- Native welcome/social popup with a local “don't show again” preference
+- Installed package version and signing-certificate SHA-256 fingerprint reader
+- MT Manager integration guidance and test plan
 
-## Project status
+## Quick integration
+Add the AAR to the host app and declare:
+```xml
+<uses-permission android:name="android.permission.INTERNET" />
+```
+After the Activity is created:
+```java
+UniversalAppManager.initialize(this, new UniversalAppManager.ConfigCallback() {
+    @Override public void onLoaded(org.json.JSONObject config) {
+        UniversalAppManager.showWelcomeIfNeeded(MyActivity.this, config);
+    }
+    @Override public void onError(Exception error) {
+        // Continue app startup; configuration may be unavailable on first launch.
+    }
+});
+```
 
-**Stage 1 — foundation created.** This repository currently contains the configuration contract, Android library skeleton, and integration notes. It is not yet a finished APK/DEX and has not been tested inside a host app.
+## Remote app registration
+Edit `config/apps.json`: set the exact `packageName`, `enabled: true`, and a JSON `configPath` under `config/`. Never publish secrets or private signing keys in this repository.
 
-## Repository layout
-
-- `config/` — remote JSON configuration and app registry
-- `core/` — reusable Android library (Java)
-- `docs/` — architecture and MT Manager integration notes
-
-## First implementation goals
-
-1. Fetch the app registry and configuration from GitHub Raw over HTTPS.
-2. Match the installed app using its package name.
-3. Display a configurable welcome/social popup.
-4. Persist the user's “don't show again” choice locally.
-5. Add APK/signing-certificate integrity checks.
-6. Add update policy and a mandatory update screen for supported app integrations.
-7. Build and test an AAR first; prepare a DEX integration path only after the library is stable.
-
-## Important limitations
-
-- A local APK/DEX cannot be made impossible to modify. A determined person controlling the device can patch local checks.
-- A mandatory screen can be enforced reliably only for features/services controlled by a server, not by trusting client-side code alone.
-- Telegram membership checks require a properly configured bot with access to the relevant chat. YouTube subscription status requires an authorized Google/YouTube API flow; opening a channel URL is not proof of subscription.
-- A remote configuration change can update existing fields without rebuilding the library. New configuration features may require a library update.
-- The app must declare the Android `INTERNET` permission. Network requests must run off the main thread.
+## Security boundaries
+SHA-256 fingerprints identify signing certificates; they do not by themselves make a client tamper-proof. Expected fingerprints must come from a trusted channel. A public editable config is not a trust anchor. Client-side update gates can be patched, so enforce access to protected services server-side.
 
 ## Build
-
-Open this repository in Android Studio and build the `core` Android library module. The Android Gradle Plugin version is declared in the root build file.
-
-See [MT Manager integration](docs/MT_MANAGER_INTEGRATION.md) before modifying an APK.
+Open in Android Studio and build the `:core` Android library module. See `docs/MT_MANAGER_INTEGRATION.md`, `docs/CONFIGURATION.md`, and `docs/TEST_PLAN.md`.
