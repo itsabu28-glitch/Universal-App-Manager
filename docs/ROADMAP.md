@@ -1,29 +1,40 @@
 # Development roadmap
+
 ## Stage 1 — repository foundation (complete)
-- Android library module and Java public API skeleton
-- Remote JSON examples, SHA-256 helper, MT Manager notes
+- Android library module and public Java API
+- Remote registry/config examples, SHA-256 helper, MT Manager integration notes
 
-## Stage 2 — configuration engine (implemented; device validation pending)
-- Fetch app registry and match exact installed package name
-- Resolve per-app config path and validate schema
-- Bounded HTTP timeouts and response size
-- Per-package offline cache
+## Stage 2 — configuration engine (implemented; validation pending)
+- Resolve exact installed package name against remote registry
+- Load per-app JSON path and validate schema
+- Bound network timeouts and response size
+- Cache valid configuration for offline fallback
+- Respect explicit registry disable/unregister decisions rather than reviving cached config
 
-## Stage 3 — popup UI (implemented; visual/device QA pending)
-- Native welcome/social popup
-- Local “don't show again” choice
-- Configurable title, message, enabled links
+## Stage 3 — popup UI (implemented; device QA pending)
+- Native welcome popup with title/message
+- Optional social links
+- Local “don't show again” preference
+- Configurable repeat behavior
 
-## Stage 4 — app identity (initial implementation)
+## Stage 4 — identity and update metadata (initial implementation)
 - Read package name and version code
-- Read signing certificate SHA-256
-- Trusted fingerprint provisioning and update policy still require a defined secure backend
+- Read installed signing certificate SHA-256
+- Evaluate latest/minimum version policy
+- Trusted fingerprint provisioning and server-side enforcement remain future backend work
 
-## Stage 5 — integration and validation (not complete)
-- Build AAR and test in a sample host app
-- Test Android API levels and offline/network failure cases
-- Add app-specific adapters only for apps the owner is authorized to modify
-- Evaluate DEX/Smali integration only after stable AAR validation
+## Stage 5 — integration and CI (implemented; build validation pending)
+- Sample host application and registry entry
+- Unit tests for config validation and update policy
+- GitHub Actions workflow to test, build AAR/demo APK, and upload artifacts
+- Verify the workflow on the repository's SHA-256 Git object format
+- Validate on a physical Android device and across API levels
+
+## Stage 6 — release readiness (not complete)
+- Resolve any remaining CI/compiler/test failures
+- Inspect generated AAR and demo APK
+- Verify popup behavior, cache fallback, disabled registry, and update states on-device
+- Add release notes, version tags, and signed distribution only after validation
 
 ## Security boundary
-No local DEX/APK check or client-side mandatory screen can be guaranteed unpatchable on a device controlled by the user. Do not store secrets in this public repository.
+SHA-256 certificate fingerprints identify signing certificates; they do not make a client tamper-proof. Public editable repository configuration is not a trust anchor. Do not store secrets or private signing keys here. Client-side update gates can be patched, so enforce critical service compatibility on a trusted backend.
