@@ -1,6 +1,6 @@
 # Remote configuration
 
-The SDK reads `config/apps.json`, matches the exact installed package name, and loads the matching `configPath`. It never selects a config by display name or partial package match.
+The SDK reads `config/apps.json`, matches the exact installed Android application ID, and loads the matching `configPath`. It never selects a config by display name or partial package match.
 
 ## Registry format
 
@@ -18,11 +18,11 @@ Example entry:
 }
 ```
 
-- `id` must be a non-empty identifier.
-- `packageName` must be the exact Android application ID.
+- `id` must be a unique identifier (1–64 letters, digits, dots, underscores, or hyphens; it starts with a letter or digit).
+- `packageName` must be a valid Android application ID with at least two dot-separated segments; each segment starts with a letter.
 - `enabled` must be a JSON boolean. A disabled or missing entry blocks configuration loading.
 - `configPath` must point to a JSON file below `config/`; traversal segments are rejected.
-- Duplicate package registrations are rejected.
+- Registry IDs and package names must be unique.
 - `expectedSigningCertificateSha256` is optional. When non-empty, it must contain exactly 64 hexadecimal characters and match the currently installed APK signing certificate.
 
 ## App configuration

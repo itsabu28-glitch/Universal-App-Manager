@@ -7,7 +7,7 @@ Android library for remotely configured welcome/social popups, per-package JSON 
 - `:sample`: host application demonstrating asynchronous SDK initialization and popup rendering
 
 ## Features
-- Exact package-name lookup in a typed remote registry; duplicate and malformed registrations are rejected
+- Exact Android application-ID lookup in a typed remote registry; duplicate and malformed registrations are rejected
 - Strict JSON schema/type checks, HTTPS-only external URLs, bounded 256 KiB responses, and bounded HTTP timeouts
 - Per-package offline cache, accepted only for transient/network failures and only for up to 7 days after successful refresh
 - No stale-cache fallback for registry disablement/unregistration, certificate mismatch, redirects, HTTP client errors, oversized responses, or malformed configuration
@@ -16,7 +16,7 @@ Android library for remotely configured welcome/social popups, per-package JSON 
 - Persistent “don't show again” preference and configurable dismissal behavior
 - Package name, version code, and signing-certificate fingerprint reader
 - Update-policy evaluation for disabled/current/available/minimum-required states; no silent APK download or installation
-- Sample host app, JSON examples, JSON Schema files, integration docs, and 46 unit-test cases
+- Sample host app, JSON examples, JSON Schema files, integration docs, and 48 unit-test cases
 
 ## Quick start
 
