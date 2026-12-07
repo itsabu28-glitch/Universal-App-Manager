@@ -12,12 +12,10 @@ public class ConfigClientTest {
         return "{\"id\":\"demo\",\"packageName\":\"" + pkg + "\",\"enabled\":" + enabled
                 + ",\"configPath\":\"" + path + "\",\"expectedSigningCertificateSha256\":\"\"}";
     }
-
     @Test public void resolvesExactPackageRegistration() throws Exception {
         ConfigClient.RegistryEntry result = ConfigClient.resolveRegistryEntry(
                 registry(entry("com.example.one", "true", "config/one.json")
-                        + "," + entry("com.example.two", "true", "config/two.json")),
-                "com.example.two");
+                        + "," + entry("com.example.two", "true", "config/two.json")), "com.example.two");
         assertEquals("config/two.json", result.configPath);
     }
     @Test(expected = Exception.class) public void rejectsUnknownPackage() throws Exception {
@@ -53,5 +51,17 @@ public class ConfigClientTest {
     @Test(expected = ConfigClient.PermanentConfigException.class)
     public void invalidRemoteConfigIsPermanentAndCannotUseStaleCache() throws Exception {
         ConfigClient.validateRemoteConfig(new JSONObject("{\"schemaVersion\":1,\"popup\":{\"title\":123,\"message\":\"hello\"}}"));
+    }
+    @Test public void recognizesTemporaryHttpStatuses() {
+        assertTrue(ConfigClient.isTransientHttpStatus(408));
+        assertTrue(ConfigClient.isTransientHttpStatus(425));
+        assertTrue(ConfigClient.isTransientHttpStatus(429));
+        assertTrue(ConfigClient.isTransientHttpStatus(503));
+    }
+    @Test public void keepsClientErrorsPermanent() {
+        assertFalse(ConfigClient.isTransientHttpStatus(400));
+        assertFalse(ConfigClient.isTransientHttpStatus(401));
+        assertFalse(ConfigClient.isTransientHttpStatus(403));
+        assertFalse(ConfigClient.isTransientHttpStatus(404));
     }
 }

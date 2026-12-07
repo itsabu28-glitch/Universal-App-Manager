@@ -41,8 +41,8 @@ The configuration uses schema version 1. See `config/config-v1.schema.json` and 
 - Requests use HTTPS, bounded connect/read timeouts, and a 256 KiB response limit.
 - Valid configuration is cached per package after successful validation.
 - Offline cache is accepted for at most 7 days after its last successful refresh.
-- Cache fallback is limited to transient/network failures.
-- Registry disablement or missing registration, certificate mismatch, malformed registry/config JSON, schema/type validation failures, redirects, oversized responses, and HTTP client errors never fall back to stale cache.
+- Cache fallback is limited to transient/network failures, including HTTP 408, 425, 429, and server errors (5xx).
+- Registry disablement or missing registration, certificate mismatch, malformed registry/config JSON, schema/type validation failures, redirects, oversized responses, and other HTTP client errors never fall back to stale cache.
 
 ## Signing and trust boundary
 

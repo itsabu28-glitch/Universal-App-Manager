@@ -83,6 +83,10 @@ final class ConfigClient {
         return nowMillis - savedAtMillis <= MAX_STALE_CACHE_AGE_MS;
     }
 
+    static boolean isTransientHttpStatus(int status) {
+        return status == 408 || status == 425 || status == 429 || status >= 500;
+    }
+
     static RegistryEntry resolveRegistryEntry(JSONObject registry, String packageName) throws Exception {
         Object schema = registry == null ? null : registry.opt("schemaVersion");
         if (!(schema instanceof Number) || ((Number) schema).doubleValue() != 1.0d) {
@@ -151,7 +155,7 @@ final class ConfigClient {
             if (status >= 300 && status < 400) {
                 throw new PermanentConfigException("Unexpected config redirect HTTP " + status);
             }
-            if (status >= 400 && status < 500) {
+            if (status >= 400 && status < 500 && !isTransientHttpStatus(status)) {
                 throw new PermanentConfigException("Config HTTP " + status);
             }
             if (status < 200 || status >= 300) {
