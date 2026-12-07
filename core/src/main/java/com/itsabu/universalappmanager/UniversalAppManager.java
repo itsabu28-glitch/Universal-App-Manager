@@ -2,6 +2,8 @@ package com.itsabu.universalappmanager;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
 
 import org.json.JSONObject;
 
@@ -11,13 +13,14 @@ import java.util.concurrent.Executors;
 /**
  * Public entry point for host applications.
  *
- * Call initialize(context) from the host app after its Activity has been created.
- * This foundation only fetches remote configuration; popup UI is the next stage.
+ * Call initialize(context) after the host Activity has been created.
+ * Network work runs on a background thread; callbacks return on the main thread.
  */
 public final class UniversalAppManager {
     private static final String PREFS_NAME = "uam_preferences";
     private static final String KEY_DONT_SHOW = "dont_show_welcome";
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private UniversalAppManager() {
     }
@@ -28,16 +31,15 @@ public final class UniversalAppManager {
     }
 
     public static void initialize(Context context, ConfigCallback callback) {
-        final Context appContext = context.getApplicationContext();
         EXECUTOR.execute(() -> {
             try {
                 JSONObject config = ConfigClient.fetchDefaultConfig();
                 if (callback != null) {
-                    callback.onLoaded(config);
+                    MAIN.post(() -> callback.onLoaded(config));
                 }
             } catch (Exception error) {
                 if (callback != null) {
-                    callback.onError(error);
+                    MAIN.post(() -> callback.onError(error));
                 }
             }
         });
