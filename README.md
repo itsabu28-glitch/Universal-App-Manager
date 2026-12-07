@@ -1,36 +1,39 @@
 # Universal App Manager
-Reusable Android library for displaying a configurable app information popup, loading remote JSON configuration, and reading app identity/integrity metadata.
+Android library for configurable welcome/social popups, remote per-package JSON configuration, app identity metadata, and update-policy evaluation.
 
-## Current implementation
-- Java Android library module (`:core`), minSdk 23 / compileSdk 35
-- Remote app registry lookup by exact installed package name
-- Per-app JSON configuration with schema validation, response-size limits, HTTPS transport, and per-package offline cache
-- Native welcome/social popup with a local “don't show again” preference
-- Installed package version and signing-certificate SHA-256 fingerprint reader
-- MT Manager integration guidance and test plan
+## Modules
+- `:core`: Android library (minSdk 23, compileSdk 35)
+- `:sample`: minimal host application demonstrating SDK initialization and popup rendering
 
-## Quick integration
-Add the AAR to the host app and declare:
-```xml
-<uses-permission android:name="android.permission.INTERNET" />
-```
-After the Activity is created:
+## Implemented
+- Exact package-name registry lookup
+- Schema validation, bounded HTTP response size, HTTPS transport, per-package offline cache
+- Native welcome popup and persistent “don't show again” choice
+- Package name, version code, and signing certificate SHA-256 fingerprint reader
+- Update-policy evaluation (metadata only; no silent APK installation)
+- Unit tests and CI workflow that tests, builds the AAR/demo APK, and uploads artifacts
+
+## Quick start
+Add the AAR to your Android app and ensure INTERNET permission is present. From an Activity:
+
 ```java
 UniversalAppManager.initialize(this, new UniversalAppManager.ConfigCallback() {
     @Override public void onLoaded(org.json.JSONObject config) {
         UniversalAppManager.showWelcomeIfNeeded(MyActivity.this, config);
+        UpdatePolicy.Result result = UpdatePolicy.evaluate(config, BuildConfig.VERSION_CODE);
     }
     @Override public void onError(Exception error) {
-        // Continue app startup; configuration may be unavailable on first launch.
+        // Keep normal app startup available when remote configuration is unavailable.
     }
 });
 ```
 
-## Remote app registration
-Edit `config/apps.json`: set the exact `packageName`, `enabled: true`, and a JSON `configPath` under `config/`. Never publish secrets or private signing keys in this repository.
-
-## Security boundaries
-SHA-256 fingerprints identify signing certificates; they do not by themselves make a client tamper-proof. Expected fingerprints must come from a trusted channel. A public editable config is not a trust anchor. Client-side update gates can be patched, so enforce access to protected services server-side.
-
 ## Build
-Open in Android Studio and build the `:core` Android library module. See `docs/MT_MANAGER_INTEGRATION.md`, `docs/CONFIGURATION.md`, and `docs/TEST_PLAN.md`.
+```bash
+gradle :core:testDebugUnitTest
+gradle :core:assembleRelease :sample:assembleDebug
+```
+See `docs/CONFIGURATION.md`, `docs/UPDATE_POLICY.md`, `docs/SAMPLE_APP.md`, and `docs/MT_MANAGER_INTEGRATION.md`.
+
+## Security
+SHA-256 fingerprints identify signing certificates; they do not make a client tamper-proof. Public repository configuration is not a secret store or trust anchor. Do not commit passwords, API keys, or private signing material. A client-side update gate can be patched; enforce critical service compatibility on the backend.

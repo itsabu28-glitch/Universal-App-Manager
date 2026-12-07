@@ -1,6 +1,5 @@
 package com.itsabu.universalappmanager;
 import android.content.Context;
-import android.content.SharedPreferences;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
@@ -21,13 +20,20 @@ final class ConfigClient {
    if(registry.optInt("schemaVersion",-1)!=1)throw new IllegalStateException("Unsupported registry schema");
    JSONArray apps=registry.optJSONArray("apps");if(apps==null)throw new IllegalStateException("Registry apps missing");
    String path=null;
-   for(int i=0;i<apps.length();i++){JSONObject a=apps.optJSONObject(i);if(a!=null&&a.optBoolean("enabled",false)&&packageName.equals(a.optString("packageName"))){path=a.optString("configPath","");break;}}
-   if(path==null)throw new IllegalStateException("This package is not registered");
+   for(int i=0;i<apps.length();i++){
+    JSONObject a=apps.optJSONObject(i);
+    if(a!=null&&packageName.equals(a.optString("packageName"))){
+     if(!a.optBoolean("enabled",false))throw new NotRegisteredException("This package is disabled in the app registry");
+     path=a.optString("configPath","");break;
+    }
+   }
+   if(path==null)throw new NotRegisteredException("This package is not registered");
    if(!path.matches("config/[A-Za-z0-9._/-]+\\.json")||path.contains(".."))throw new IllegalStateException("Invalid config path");
    JSONObject config=getJson(path);ConfigValidator.validate(config);
    context.getApplicationContext().getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putString(key,config.toString()).apply();
    return config;
-  }catch(Exception e){
+  }catch(NotRegisteredException e){throw e;}
+  catch(Exception e){
    String cached=context.getApplicationContext().getSharedPreferences(PREFS,Context.MODE_PRIVATE).getString(key,null);
    if(cached!=null){JSONObject c=new JSONObject(cached);ConfigValidator.validate(c);return c;}throw e;
   }
@@ -42,5 +48,8 @@ final class ConfigClient {
     return new JSONObject(new String(out.toByteArray(),StandardCharsets.UTF_8));
    }
   }finally{if(c!=null)c.disconnect();}
+ }
+ private static final class NotRegisteredException extends Exception {
+  NotRegisteredException(String message){super(message);}
  }
 }
