@@ -10,18 +10,27 @@ final class ConfigValidator {
     private ConfigValidator() {}
 
     static void validate(JSONObject config) {
-        if (config == null || config.optInt("schemaVersion", -1) != 1) throw new IllegalArgumentException("Unsupported configuration schema");
+        if (config == null || config.optInt("schemaVersion", -1) != 1) {
+            throw new IllegalArgumentException("Unsupported configuration schema");
+        }
+        optionalBoolean(config, "enabled", true);
         JSONObject popup = config.optJSONObject("popup");
         if (popup == null) throw new IllegalArgumentException("Missing popup configuration");
         required(popup, "title", 120);
         required(popup, "message", 2000);
+        optionalBoolean(popup, "enabled", true);
+        optionalBoolean(popup, "showOnFirstLaunch", true);
+        optionalBoolean(popup, "showAgainAfterClose", true);
+        optionalBoolean(popup, "allowDontShowAgain", true);
 
         JSONObject profile = config.optJSONObject("profile");
         if (profile != null) {
             boundedOptional(profile, "displayName", 80);
             boundedOptional(profile, "description", 500);
-            String avatar = profile.optString("avatarUrl", "").trim();
-            if (!avatar.isEmpty() && !isValidHttpsUrl(avatar)) throw new IllegalArgumentException("Profile avatar must use a valid HTTPS URL");
+            String avatar = optionalString(profile, "avatarUrl").trim();
+            if (!avatar.isEmpty() && !isValidHttpsUrl(avatar)) {
+                throw new IllegalArgumentException("Profile avatar must use a valid HTTPS URL");
+            }
         }
         validateSocialLinks(config.optJSONArray("socialLinks"));
         validateUpdate(config.optJSONObject("update"));
@@ -34,19 +43,24 @@ final class ConfigValidator {
             JSONObject link = links.optJSONObject(i);
             if (link == null) throw new IllegalArgumentException("Invalid social link");
             boundedOptional(link, "label", 40);
-            String url = link.optString("url", "").trim();
+            boolean enabled = optionalBoolean(link, "enabled", false);
+            String url = optionalString(link, "url").trim();
             if (url.isEmpty()) {
-                if (link.optBoolean("enabled", false)) throw new IllegalArgumentException("Enabled social links need a URL");
-            } else if (!isValidHttpsUrl(url)) throw new IllegalArgumentException("Social links must use a valid HTTPS URL");
+                if (enabled) throw new IllegalArgumentException("Enabled social links need a URL");
+            } else if (!isValidHttpsUrl(url)) {
+                throw new IllegalArgumentException("Social links must use a valid HTTPS URL");
+            }
         }
     }
 
     private static void validateUpdate(JSONObject update) {
-        if (update == null || !update.optBoolean("enabled", false)) return;
+        if (update == null || !optionalBoolean(update, "enabled", false)) return;
         long latest = requiredVersionCode(update, "latestVersionCode");
         long minimum = requiredVersionCode(update, "minimumVersionCode");
         if (minimum > latest) throw new IllegalArgumentException("Invalid update version policy");
-        if (!isValidHttpsUrl(update.optString("downloadUrl", "").trim())) throw new IllegalArgumentException("Enabled update policy requires a valid HTTPS download URL");
+        if (!isValidHttpsUrl(optionalString(update, "downloadUrl").trim())) {
+            throw new IllegalArgumentException("Enabled update policy requires a valid HTTPS download URL");
+        }
         boundedOptional(update, "message", 500);
     }
 
@@ -73,11 +87,30 @@ final class ConfigValidator {
     }
 
     private static void required(JSONObject object, String key, int maxLength) {
-        String value = object.optString(key, null);
-        if (value == null || value.trim().isEmpty() || value.length() > maxLength) throw new IllegalArgumentException("Invalid field: " + key);
+        Object raw = object.opt(key);
+        if (!(raw instanceof String)) throw new IllegalArgumentException("Invalid field: " + key);
+        String value = (String) raw;
+        if (value.trim().isEmpty() || value.length() > maxLength) {
+            throw new IllegalArgumentException("Invalid field: " + key);
+        }
     }
 
     private static void boundedOptional(JSONObject object, String key, int maxLength) {
-        if (object.optString(key, "").length() > maxLength) throw new IllegalArgumentException("Field too long: " + key);
+        String value = optionalString(object, key);
+        if (value.length() > maxLength) throw new IllegalArgumentException("Field too long: " + key);
+    }
+
+    private static String optionalString(JSONObject object, String key) {
+        if (!object.has(key)) return "";
+        Object raw = object.opt(key);
+        if (!(raw instanceof String)) throw new IllegalArgumentException("Invalid string field: " + key);
+        return (String) raw;
+    }
+
+    private static boolean optionalBoolean(JSONObject object, String key, boolean defaultValue) {
+        if (!object.has(key)) return defaultValue;
+        Object raw = object.opt(key);
+        if (!(raw instanceof Boolean)) throw new IllegalArgumentException("Invalid boolean field: " + key);
+        return (Boolean) raw;
     }
 }

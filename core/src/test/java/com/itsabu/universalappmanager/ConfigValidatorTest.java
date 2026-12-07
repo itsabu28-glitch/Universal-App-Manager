@@ -38,4 +38,16 @@ public class ConfigValidatorTest {
     @Test(expected=IllegalArgumentException.class) public void rejectsFractionalVersionCode() throws Exception {
         ConfigValidator.validate(config(",\"update\":{\"enabled\":true,\"minimumVersionCode\":1,\"latestVersionCode\":2.5,\"downloadUrl\":\"https://example.org/app.apk\"}"));
     }
+    @Test(expected=IllegalArgumentException.class) public void rejectsNonStringPopupTitle() throws Exception {
+        ConfigValidator.validate(new JSONObject("{\"schemaVersion\":1,\"popup\":{\"title\":123,\"message\":\"Welcome\"}}"));
+    }
+    @Test(expected=IllegalArgumentException.class) public void rejectsStringInsteadOfBooleanFlag() throws Exception {
+        ConfigValidator.validate(new JSONObject("{\"schemaVersion\":1,\"enabled\":\"false\",\"popup\":{\"title\":\"Hi\",\"message\":\"Welcome\"}}"));
+    }
+    @Test(expected=IllegalArgumentException.class) public void rejectsNonStringSocialUrl() throws Exception {
+        ConfigValidator.validate(config(",\"socialLinks\":[{\"enabled\":true,\"url\":123}]"));
+    }
+    @Test(expected=IllegalArgumentException.class) public void rejectsNullOptionalString() throws Exception {
+        ConfigValidator.validate(config(",\"profile\":{\"displayName\":null}"));
+    }
 }
