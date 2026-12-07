@@ -16,7 +16,7 @@ public class UpdatePolicyTest {
     }
 
     @Test public void reportsCurrentVersion() throws Exception {
-        JSONObject config = new JSONObject("{\"update\":{\"enabled\":true,\"minimumVersionCode\":1,\"latestVersionCode\":3}}");
+        JSONObject config = new JSONObject("{\"update\":{\"enabled\":true,\"minimumVersionCode\":1,\"latestVersionCode\":3,\"downloadUrl\":\"https://example.org/app.apk\"}}");
         assertEquals(UpdatePolicy.Status.CURRENT, UpdatePolicy.evaluate(config, 3).status);
     }
 
