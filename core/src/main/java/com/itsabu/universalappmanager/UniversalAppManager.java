@@ -1,0 +1,27 @@
+package com.itsabu.universalappmanager;
+import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
+import org.json.JSONObject;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+/** Public entry point. Network work is backgrounded; callbacks are delivered on the main thread. */
+public final class UniversalAppManager {
+ private static final String PREFS_NAME="uam_preferences",KEY_DONT_SHOW="dont_show_welcome";
+ private static final ExecutorService EXECUTOR=Executors.newSingleThreadExecutor();
+ private static final Handler MAIN=new Handler(Looper.getMainLooper());
+ private UniversalAppManager(){}
+ public interface ConfigCallback { void onLoaded(JSONObject config); void onError(Exception error); }
+ public static void initialize(Context context,ConfigCallback callback){
+  final Context app=context.getApplicationContext();
+  EXECUTOR.execute(()->{try{JSONObject config=ConfigClient.fetchConfigForPackage(app,app.getPackageName());if(callback!=null)MAIN.post(()->callback.onLoaded(config));}
+   catch(Exception error){if(callback!=null)MAIN.post(()->callback.onError(error));}});
+ }
+ /** Call from the host Activity after its content view is ready. */
+ public static void showWelcomeIfNeeded(Activity activity,JSONObject config){WelcomePopup.showIfEnabled(activity,config);}
+ public static boolean shouldShowWelcome(Context context){return !prefs(context).getBoolean(KEY_DONT_SHOW,false);}
+ public static void setDontShowWelcomeAgain(Context context,boolean dontShow){prefs(context).edit().putBoolean(KEY_DONT_SHOW,dontShow).apply();}
+ private static SharedPreferences prefs(Context c){return c.getApplicationContext().getSharedPreferences(PREFS_NAME,Context.MODE_PRIVATE);}
+}
