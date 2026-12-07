@@ -26,7 +26,11 @@ public final class UpdatePolicy {
 
     public static Result evaluate(JSONObject config, long installedVersionCode) {
         if (installedVersionCode < 0) throw new IllegalArgumentException("Installed version code cannot be negative");
-        JSONObject update = config == null ? null : config.optJSONObject("update");
+        if (config == null || !config.optBoolean("enabled", true)) {
+            return new Result(Status.DISABLED, installedVersionCode, 0, "", "");
+        }
+
+        JSONObject update = config.optJSONObject("update");
         if (update == null || !update.optBoolean("enabled", false)) {
             return new Result(Status.DISABLED, installedVersionCode, 0, "", "");
         }
