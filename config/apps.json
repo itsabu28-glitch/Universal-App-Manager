@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "apps": [
     {
-      "id": "sample-app",
-      "packageName": "replace.with.real.package",
-      "enabled": false,
-      "configPath": "config/default.json",
+      "id": "uam-demo",
+      "packageName": "com.itsabu.uam.sample",
+      "enabled": true,
+      "configPath": "config/sample.json",
       "expectedSigningCertificateSha256": "",
       "latestVersionCode": 1,
       "minimumVersionCode": 1

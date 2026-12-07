@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "popup": {
+    "enabled": true,
+    "showOnFirstLaunch": true,
+    "showAgainAfterClose": true,
+    "allowDontShowAgain": true,
+    "title": "Universal App Manager",
+    "message": "This is a demonstration popup loaded from the remote JSON configuration."
+  },
+  "profile": {
+    "displayName": "UAM Demo",
+    "avatarUrl": "",
+    "description": "Sample integration app"
+  },
+  "socialLinks": [],
+  "update": {
+    "enabled": false,
+    "minimumVersionCode": 1,
+    "latestVersionCode": 1,
+    "downloadUrl": "",
+    "message": "A new version is available."
+  }
+}
