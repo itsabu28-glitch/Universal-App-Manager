@@ -11,9 +11,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout source
+      - name: Checkout source branch
         uses: actions/checkout@v4
         with:
+          # Check out the actual PR head. The synthetic merge ref may not exist
+          # for API-created draft PRs until GitHub finishes preparing it.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Set up Java
