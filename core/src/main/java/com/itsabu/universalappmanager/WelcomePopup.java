@@ -8,6 +8,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -40,16 +41,6 @@ final class WelcomePopup {
                 ? View.VISIBLE : View.GONE);
         content.addView(dontShowAgain);
 
-        AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle(popup.optString("title", "Welcome"))
-                .setView(content)
-                .setPositiveButton("Close", (ignored, which) -> {
-                    if (dontShowAgain.isChecked() || !popup.optBoolean("showAgainAfterClose", true)) {
-                        UniversalAppManager.setDontShowWelcomeAgain(activity, true);
-                    }
-                })
-                .create();
-
         JSONArray links = config.optJSONArray("socialLinks");
         if (links != null) {
             for (int i = 0; i < links.length(); i++) {
@@ -70,6 +61,19 @@ final class WelcomePopup {
                 content.addView(button);
             }
         }
+
+        ScrollView scrollableContent = new ScrollView(activity);
+        scrollableContent.setFillViewport(false);
+        scrollableContent.addView(content);
+        AlertDialog dialog = new AlertDialog.Builder(activity)
+                .setTitle(popup.optString("title", "Welcome"))
+                .setView(scrollableContent)
+                .setPositiveButton("Close", (ignored, which) -> {
+                    if (dontShowAgain.isChecked() || !popup.optBoolean("showAgainAfterClose", true)) {
+                        UniversalAppManager.setDontShowWelcomeAgain(activity, true);
+                    }
+                })
+                .create();
         dialog.show();
     }
 }
