@@ -1,0 +1,20 @@
+name: CI runner diagnostic
+
+on:
+  push:
+    branches:
+      - "feature/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm runner availability
+        run: |
+          echo "GitHub Actions runner started"
+          echo "Commit: ${{ github.sha }}"
+          git --version
