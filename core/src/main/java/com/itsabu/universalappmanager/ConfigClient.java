@@ -10,6 +10,8 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.Set;
 
 /** Fetches per-package JSON from the public app registry, with bounded responses and offline cache. */
 final class ConfigClient {
@@ -18,13 +20,14 @@ final class ConfigClient {
     private static final long MAX_STALE_CACHE_AGE_MS = 7L * 24 * 60 * 60 * 1000;
     private static final String PREFS = "uam_remote_config";
     private static final String CACHE_TIME_SUFFIX = "_saved_at";
+    private static final String PACKAGE_PATTERN = "[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+";
 
     private ConfigClient() {}
 
     static JSONObject fetchConfigForPackage(Context context, String packageName) throws Exception {
         if (context == null) throw new IllegalArgumentException("Context cannot be null");
-        if (packageName == null || !packageName.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) {
-            throw new IllegalArgumentException("Invalid package name");
+        if (packageName == null || !packageName.matches(PACKAGE_PATTERN)) {
+            throw new IllegalArgumentException("Invalid Android package name");
         }
         Context appContext = context.getApplicationContext();
         if (appContext == null) appContext = context;
@@ -97,6 +100,8 @@ final class ConfigClient {
 
         JSONArray apps = (JSONArray) rawApps;
         RegistryEntry found = null;
+        Set<String> seenIds = new HashSet<>();
+        Set<String> seenPackages = new HashSet<>();
         for (int i = 0; i < apps.length(); i++) {
             Object rawEntry = apps.opt(i);
             if (!(rawEntry instanceof JSONObject)) throw new PermanentConfigException("Invalid registry entry");
@@ -108,8 +113,11 @@ final class ConfigClient {
             String path = requiredString(app, "configPath");
             String fingerprint = optionalString(app, "expectedSigningCertificateSha256").trim();
 
-            if (!registeredPackage.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) {
-                throw new PermanentConfigException("Invalid registered package name");
+            if (!id.matches("[A-Za-z0-9][A-Za-z0-9._-]{0,63}")) {
+                throw new PermanentConfigException("Invalid registry entry id");
+            }
+            if (!registeredPackage.matches(PACKAGE_PATTERN)) {
+                throw new PermanentConfigException("Invalid registered Android package name");
             }
             if (!path.matches("config/[A-Za-z0-9._/-]+\\.json") || path.contains("..")) {
                 throw new PermanentConfigException("Invalid config path");
@@ -117,8 +125,11 @@ final class ConfigClient {
             if (!fingerprint.isEmpty() && !fingerprint.matches("(?i)[0-9a-f]{64}")) {
                 throw new PermanentConfigException("Invalid registered signing certificate fingerprint");
             }
+            if (!seenIds.add(id)) throw new PermanentConfigException("Duplicate registry entry id");
+            if (!seenPackages.add(registeredPackage)) {
+                throw new PermanentConfigException("Duplicate package registration");
+            }
             if (!packageName.equals(registeredPackage)) continue;
-            if (found != null) throw new PermanentConfigException("Duplicate package registration");
             if (!((Boolean) rawEnabled)) throw new NotRegisteredException("This package is disabled in the app registry");
             found = new RegistryEntry(id, path, fingerprint);
         }

@@ -13,7 +13,7 @@
         "required": ["id", "packageName", "enabled", "configPath"],
         "properties": {
           "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" },
-          "packageName": { "type": "string", "pattern": "^[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+$" },
+          "packageName": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$" },
           "enabled": { "type": "boolean" },
           "configPath": { "type": "string", "pattern": "^config/(?!.*\\.\\.)[A-Za-z0-9._/-]+\\.json$" },
           "expectedSigningCertificateSha256": { "type": "string", "pattern": "^$|^[A-Fa-f0-9]{64}$" },

@@ -8,31 +8,38 @@ public class ConfigClientTest {
     private JSONObject registry(String entries) throws Exception {
         return new JSONObject("{\"schemaVersion\":1,\"apps\":[" + entries + "]}");
     }
-    private String entry(String pkg, String enabled, String path) {
-        return "{\"id\":\"demo\",\"packageName\":\"" + pkg + "\",\"enabled\":" + enabled
+    private String entry(String id, String pkg, String enabled, String path) {
+        return "{\"id\":\"" + id + "\",\"packageName\":\"" + pkg + "\",\"enabled\":" + enabled
                 + ",\"configPath\":\"" + path + "\",\"expectedSigningCertificateSha256\":\"\"}";
     }
     @Test public void resolvesExactPackageRegistration() throws Exception {
         ConfigClient.RegistryEntry result = ConfigClient.resolveRegistryEntry(
-                registry(entry("com.example.one", "true", "config/one.json")
-                        + "," + entry("com.example.two", "true", "config/two.json")), "com.example.two");
+                registry(entry("one", "com.example.one", "true", "config/one.json")
+                        + "," + entry("two", "com.example.two", "true", "config/two.json")), "com.example.two");
         assertEquals("config/two.json", result.configPath);
     }
     @Test(expected = Exception.class) public void rejectsUnknownPackage() throws Exception {
-        ConfigClient.resolveRegistryEntry(registry(entry("com.example.one", "true", "config/one.json")), "com.example.missing");
+        ConfigClient.resolveRegistryEntry(registry(entry("one", "com.example.one", "true", "config/one.json")), "com.example.missing");
     }
     @Test(expected = Exception.class) public void rejectsDisabledPackage() throws Exception {
-        ConfigClient.resolveRegistryEntry(registry(entry("com.example.one", "false", "config/one.json")), "com.example.one");
+        ConfigClient.resolveRegistryEntry(registry(entry("one", "com.example.one", "false", "config/one.json")), "com.example.one");
     }
     @Test(expected = Exception.class) public void rejectsDuplicatePackageRegistration() throws Exception {
-        String item = entry("com.example.one", "true", "config/one.json");
-        ConfigClient.resolveRegistryEntry(registry(item + "," + item), "com.example.one");
+        String item = entry("one", "com.example.one", "true", "config/one.json");
+        ConfigClient.resolveRegistryEntry(registry(item + "," + entry("two", "com.example.one", "true", "config/two.json")), "com.example.one");
+    }
+    @Test(expected = Exception.class) public void rejectsDuplicateRegistryIds() throws Exception {
+        ConfigClient.resolveRegistryEntry(registry(entry("same", "com.example.one", "true", "config/one.json")
+                + "," + entry("same", "com.example.two", "true", "config/two.json")), "com.example.two");
     }
     @Test(expected = Exception.class) public void rejectsStringEnabledFlag() throws Exception {
-        ConfigClient.resolveRegistryEntry(registry(entry("com.example.one", "\"true\"", "config/one.json")), "com.example.one");
+        ConfigClient.resolveRegistryEntry(registry(entry("one", "com.example.one", "\"true\"", "config/one.json")), "com.example.one");
+    }
+    @Test(expected = Exception.class) public void rejectsInvalidAndroidPackageName() throws Exception {
+        ConfigClient.resolveRegistryEntry(registry(entry("bad", "com.1example.app", "true", "config/app.json")), "com.1example.app");
     }
     @Test(expected = Exception.class) public void rejectsPathTraversal() throws Exception {
-        ConfigClient.resolveRegistryEntry(registry(entry("com.example.one", "true", "config/../secret.json")), "com.example.one");
+        ConfigClient.resolveRegistryEntry(registry(entry("one", "com.example.one", "true", "config/../secret.json")), "com.example.one");
     }
     @Test(expected = Exception.class) public void rejectsMalformedFingerprint() throws Exception {
         ConfigClient.resolveRegistryEntry(registry("{\"id\":\"demo\",\"packageName\":\"com.example.one\","
