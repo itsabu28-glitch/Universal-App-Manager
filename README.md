@@ -16,7 +16,7 @@ Android library for remotely configured welcome/social popups, per-package JSON 
 - Persistent “don't show again” preference and configurable dismissal behavior
 - Package name, version code, and signing-certificate fingerprint reader
 - Update-policy evaluation for disabled/current/available/minimum-required states; no silent APK download or installation
-- Sample host app, JSON examples, JSON Schema files, integration docs, and 44 unit-test cases
+- Sample host app, JSON examples, JSON Schema files, integration docs, and 46 unit-test cases
 
 ## Quick start
 
