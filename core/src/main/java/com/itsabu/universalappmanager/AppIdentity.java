@@ -13,7 +13,8 @@ public final class AppIdentity {
  public static AppIdentity read(Context context)throws Exception{
   Context app=context.getApplicationContext();PackageManager pm=app.getPackageManager();String name=app.getPackageName();PackageInfo info;
   if(Build.VERSION.SDK_INT>=33)info=pm.getPackageInfo(name,PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES));
-  else info=pm.getPackageInfo(name,PackageManager.GET_SIGNING_CERTIFICATES);
+  else if(Build.VERSION.SDK_INT>=28)info=pm.getPackageInfo(name,PackageManager.GET_SIGNING_CERTIFICATES);
+  else info=pm.getPackageInfo(name,PackageManager.GET_SIGNATURES);
   Signature[] sigs;
   if(Build.VERSION.SDK_INT>=28&&info.signingInfo!=null)sigs=info.signingInfo.hasMultipleSigners()?info.signingInfo.getApkContentsSigners():info.signingInfo.getSigningCertificateHistory();
   else sigs=info.signatures;
