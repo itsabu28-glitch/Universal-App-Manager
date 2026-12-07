@@ -1,18 +1,39 @@
 package com.itsabu.universalappmanager;
+
 import org.json.JSONObject;
 import org.junit.Test;
 import static org.junit.Assert.*;
+
 public class UpdatePolicyTest {
- @Test public void detectsOptionalUpdate() throws Exception {
-  JSONObject c=new JSONObject("{\"update\":{\"enabled\":true,\"minimumVersionCode\":2,\"latestVersionCode\":4,\"downloadUrl\":\"https://example.org/app.apk\"}}");
-  assertEquals(UpdatePolicy.Status.UPDATE_AVAILABLE,UpdatePolicy.evaluate(c,3).status);
- }
- @Test public void detectsMinimumVersionRequirement() throws Exception {
-  JSONObject c=new JSONObject("{\"update\":{\"enabled\":true,\"minimumVersionCode\":3,\"latestVersionCode\":4}}");
-  assertEquals(UpdatePolicy.Status.MINIMUM_VERSION_REQUIRED,UpdatePolicy.evaluate(c,2).status);
- }
- @Test(expected=IllegalArgumentException.class) public void rejectsNonHttpsUpdateUrl() throws Exception {
-  JSONObject c=new JSONObject("{\"update\":{\"enabled\":true,\"minimumVersionCode\":1,\"latestVersionCode\":2,\"downloadUrl\":\"http://example.org/app.apk\"}}");
-  UpdatePolicy.evaluate(c,1);
- }
+    @Test public void detectsOptionalUpdate() throws Exception {
+        JSONObject config = new JSONObject("{\"update\":{\"enabled\":true,\"minimumVersionCode\":2,\"latestVersionCode\":4,\"downloadUrl\":\"https://example.org/app.apk\"}}");
+        assertEquals(UpdatePolicy.Status.UPDATE_AVAILABLE, UpdatePolicy.evaluate(config, 3).status);
+    }
+
+    @Test public void detectsMinimumVersionRequirement() throws Exception {
+        JSONObject config = new JSONObject("{\"update\":{\"enabled\":true,\"minimumVersionCode\":3,\"latestVersionCode\":4,\"downloadUrl\":\"https://example.org/app.apk\"}}");
+        assertEquals(UpdatePolicy.Status.MINIMUM_VERSION_REQUIRED, UpdatePolicy.evaluate(config, 2).status);
+    }
+
+    @Test public void reportsCurrentVersion() throws Exception {
+        JSONObject config = new JSONObject("{\"update\":{\"enabled\":true,\"minimumVersionCode\":1,\"latestVersionCode\":3}}");
+        assertEquals(UpdatePolicy.Status.CURRENT, UpdatePolicy.evaluate(config, 3).status);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void rejectsNonHttpsUpdateUrl() throws Exception {
+        JSONObject config = new JSONObject("{\"update\":{\"enabled\":true,\"minimumVersionCode\":1,\"latestVersionCode\":2,\"downloadUrl\":\"http://example.org/app.apk\"}}");
+        UpdatePolicy.evaluate(config, 1);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void requiresDownloadUrlForAvailableUpdate() throws Exception {
+        JSONObject config = new JSONObject("{\"update\":{\"enabled\":true,\"minimumVersionCode\":1,\"latestVersionCode\":2}}");
+        UpdatePolicy.evaluate(config, 1);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void rejectsNegativeInstalledVersion() throws Exception {
+        UpdatePolicy.evaluate(new JSONObject(), -1);
+    }
 }
