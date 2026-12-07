@@ -15,14 +15,16 @@ import java.nio.charset.StandardCharsets;
 final class ConfigClient {
     private static final String BASE = "https://raw.githubusercontent.com/itsabu28-glitch/Universal-App-Manager/main/";
     private static final int MAX_BYTES = 262144;
+    private static final long MAX_STALE_CACHE_AGE_MS = 7L * 24 * 60 * 60 * 1000;
     private static final String PREFS = "uam_remote_config";
+    private static final String CACHE_TIME_SUFFIX = "_saved_at";
 
     private ConfigClient() {}
 
     static JSONObject fetchConfigForPackage(Context context, String packageName) throws Exception {
         if (context == null) throw new IllegalArgumentException("Context cannot be null");
-        if (packageName == null || packageName.trim().isEmpty()) {
-            throw new IllegalArgumentException("Package name cannot be empty");
+        if (packageName == null || !packageName.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) {
+            throw new IllegalArgumentException("Invalid package name");
         }
         Context appContext = context.getApplicationContext();
         if (appContext == null) appContext = context;
@@ -30,35 +32,8 @@ final class ConfigClient {
         String key = "config_" + packageName;
 
         try {
-            JSONObject registry = getJson("config/apps.json");
-            if (registry.optInt("schemaVersion", -1) != 1) {
-                throw new PermanentConfigException("Unsupported registry schema");
-            }
-            JSONArray apps = registry.optJSONArray("apps");
-            if (apps == null) throw new PermanentConfigException("Registry apps missing");
-
-            String path = null;
-            String expectedFingerprint = "";
-            for (int i = 0; i < apps.length(); i++) {
-                JSONObject app = apps.optJSONObject(i);
-                if (app != null && packageName.equals(app.optString("packageName"))) {
-                    if (!app.optBoolean("enabled", false)) {
-                        throw new NotRegisteredException("This package is disabled in the app registry");
-                    }
-                    path = app.optString("configPath", "");
-                    expectedFingerprint = app.optString("expectedSigningCertificateSha256", "").trim();
-                    break;
-                }
-            }
-            if (path == null) throw new NotRegisteredException("This package is not registered");
-            if (!path.matches("config/[A-Za-z0-9._/-]+\\.json") || path.contains("..")) {
-                throw new PermanentConfigException("Invalid config path");
-            }
-
-            if (!expectedFingerprint.isEmpty()) {
-                if (!expectedFingerprint.matches("(?i)[0-9a-f]{64}")) {
-                    throw new SecurityException("Invalid registered signing certificate fingerprint");
-                }
+            RegistryEntry entry = resolveRegistryEntry(getJson("config/apps.json"), packageName);
+            if (!entry.expectedFingerprint.isEmpty()) {
                 final AppIdentity identity;
                 try {
                     identity = AppIdentity.read(safeContext);
@@ -66,33 +41,92 @@ final class ConfigClient {
                     throw new SecurityException("Unable to verify installed app signing certificate", verificationError);
                 }
                 if (!packageName.equals(identity.packageName)
-                        || !IntegrityVerifier.equalsDigest(identity.signingCertificateSha256, expectedFingerprint)) {
+                        || !IntegrityVerifier.equalsDigest(identity.signingCertificateSha256, entry.expectedFingerprint)) {
                     throw new SecurityException("Installed app signing certificate does not match the registry");
                 }
             }
 
-            JSONObject config = getJson(path);
-            try {
-                ConfigValidator.validate(config);
-            } catch (IllegalArgumentException invalid) {
-                throw new PermanentConfigException("Remote configuration failed validation", invalid);
-            }
-            safeContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                    .edit().putString(key, config.toString()).apply();
+            JSONObject config = getJson(entry.configPath);
+            ConfigValidator.validate(config);
+            safeContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                    .putString(key, config.toString())
+                    .putLong(key + CACHE_TIME_SUFFIX, System.currentTimeMillis())
+                    .apply();
             return config;
         } catch (NotRegisteredException | SecurityException | PermanentConfigException error) {
             // Stale cache must never bypass registry decisions, identity checks, or invalid server data.
             throw error;
         } catch (Exception networkOrTransientError) {
-            String cached = safeContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                    .getString(key, null);
-            if (cached != null) {
+            android.content.SharedPreferences prefs =
+                    safeContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            String cached = prefs.getString(key, null);
+            long savedAt = prefs.getLong(key + CACHE_TIME_SUFFIX, 0L);
+            if (cached != null && isCacheFresh(savedAt, System.currentTimeMillis())) {
                 JSONObject config = new JSONObject(cached);
                 ConfigValidator.validate(config);
                 return config;
             }
             throw networkOrTransientError;
         }
+    }
+
+    static boolean isCacheFresh(long savedAtMillis, long nowMillis) {
+        if (savedAtMillis <= 0 || nowMillis < savedAtMillis) return false;
+        return nowMillis - savedAtMillis <= MAX_STALE_CACHE_AGE_MS;
+    }
+
+    static RegistryEntry resolveRegistryEntry(JSONObject registry, String packageName) throws Exception {
+        Object schema = registry == null ? null : registry.opt("schemaVersion");
+        if (!(schema instanceof Number) || ((Number) schema).doubleValue() != 1.0d) {
+            throw new PermanentConfigException("Unsupported registry schema");
+        }
+        Object rawApps = registry.opt("apps");
+        if (!(rawApps instanceof JSONArray)) throw new PermanentConfigException("Registry apps missing or invalid");
+
+        JSONArray apps = (JSONArray) rawApps;
+        RegistryEntry found = null;
+        for (int i = 0; i < apps.length(); i++) {
+            Object rawEntry = apps.opt(i);
+            if (!(rawEntry instanceof JSONObject)) throw new PermanentConfigException("Invalid registry entry");
+            JSONObject app = (JSONObject) rawEntry;
+            String id = requiredString(app, "id");
+            String registeredPackage = requiredString(app, "packageName");
+            Object rawEnabled = app.opt("enabled");
+            if (!(rawEnabled instanceof Boolean)) throw new PermanentConfigException("Invalid registry enabled flag");
+            String path = requiredString(app, "configPath");
+            String fingerprint = optionalString(app, "expectedSigningCertificateSha256").trim();
+
+            if (!registeredPackage.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) {
+                throw new PermanentConfigException("Invalid registered package name");
+            }
+            if (!path.matches("config/[A-Za-z0-9._/-]+\\.json") || path.contains("..")) {
+                throw new PermanentConfigException("Invalid config path");
+            }
+            if (!fingerprint.isEmpty() && !fingerprint.matches("(?i)[0-9a-f]{64}")) {
+                throw new PermanentConfigException("Invalid registered signing certificate fingerprint");
+            }
+            if (!packageName.equals(registeredPackage)) continue;
+            if (found != null) throw new PermanentConfigException("Duplicate package registration");
+            if (!((Boolean) rawEnabled)) throw new NotRegisteredException("This package is disabled in the app registry");
+            found = new RegistryEntry(id, path, fingerprint);
+        }
+        if (found == null) throw new NotRegisteredException("This package is not registered");
+        return found;
+    }
+
+    private static String requiredString(JSONObject object, String key) throws PermanentConfigException {
+        Object raw = object.opt(key);
+        if (!(raw instanceof String) || ((String) raw).trim().isEmpty()) {
+            throw new PermanentConfigException("Missing or invalid registry field: " + key);
+        }
+        return ((String) raw).trim();
+    }
+
+    private static String optionalString(JSONObject object, String key) throws PermanentConfigException {
+        if (!object.has(key)) return "";
+        Object raw = object.opt(key);
+        if (!(raw instanceof String)) throw new PermanentConfigException("Invalid registry field: " + key);
+        return (String) raw;
     }
 
     private static JSONObject getJson(String path) throws Exception {
@@ -134,6 +168,17 @@ final class ConfigClient {
             }
         } finally {
             if (connection != null) connection.disconnect();
+        }
+    }
+
+    static final class RegistryEntry {
+        final String id;
+        final String configPath;
+        final String expectedFingerprint;
+        RegistryEntry(String id, String configPath, String expectedFingerprint) {
+            this.id = id;
+            this.configPath = configPath;
+            this.expectedFingerprint = expectedFingerprint;
         }
     }
 
