@@ -35,4 +35,7 @@ public class ConfigValidatorTest {
     @Test(expected=IllegalArgumentException.class) public void rejectsHttpAvatarUrl() throws Exception {
         ConfigValidator.validate(config(",\"profile\":{\"avatarUrl\":\"http://example.org/avatar.png\"}"));
     }
+    @Test(expected=IllegalArgumentException.class) public void rejectsFractionalVersionCode() throws Exception {
+        ConfigValidator.validate(config(",\"update\":{\"enabled\":true,\"minimumVersionCode\":1,\"latestVersionCode\":2.5,\"downloadUrl\":\"https://example.org/app.apk\"}"));
+    }
 }

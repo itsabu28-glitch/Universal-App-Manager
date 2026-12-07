@@ -43,11 +43,22 @@ final class ConfigValidator {
 
     private static void validateUpdate(JSONObject update) {
         if (update == null || !update.optBoolean("enabled", false)) return;
-        long latest = update.optLong("latestVersionCode", -1);
-        long minimum = update.optLong("minimumVersionCode", -1);
-        if (latest < 0 || minimum < 0 || minimum > latest) throw new IllegalArgumentException("Invalid update version policy");
+        long latest = requiredVersionCode(update, "latestVersionCode");
+        long minimum = requiredVersionCode(update, "minimumVersionCode");
+        if (minimum > latest) throw new IllegalArgumentException("Invalid update version policy");
         if (!isValidHttpsUrl(update.optString("downloadUrl", "").trim())) throw new IllegalArgumentException("Enabled update policy requires a valid HTTPS download URL");
         boundedOptional(update, "message", 500);
+    }
+
+    static long requiredVersionCode(JSONObject object, String key) {
+        Object raw = object == null ? null : object.opt(key);
+        if (!(raw instanceof Number)) throw new IllegalArgumentException("Missing or invalid version code: " + key);
+        double value = ((Number) raw).doubleValue();
+        long result = ((Number) raw).longValue();
+        if (Double.isNaN(value) || Double.isInfinite(value) || value != (double) result || result < 0) {
+            throw new IllegalArgumentException("Invalid version code: " + key);
+        }
+        return result;
     }
 
     static boolean isValidHttpsUrl(String value) {

@@ -31,24 +31,19 @@ public final class UpdatePolicy {
             return new Result(Status.DISABLED, installedVersionCode, 0, "", "");
         }
 
-        long latest = update.optLong("latestVersionCode", installedVersionCode);
-        long minimum = update.optLong("minimumVersionCode", 0);
-        if (latest < 0 || minimum < 0 || minimum > latest) {
-            throw new IllegalArgumentException("Invalid update version policy");
-        }
+        long latest = ConfigValidator.requiredVersionCode(update, "latestVersionCode");
+        long minimum = ConfigValidator.requiredVersionCode(update, "minimumVersionCode");
+        if (minimum > latest) throw new IllegalArgumentException("Invalid update version policy");
 
         String url = update.optString("downloadUrl", "").trim();
-        if (!url.isEmpty() && !ConfigValidator.isValidHttpsUrl(url)) {
+        if (!ConfigValidator.isValidHttpsUrl(url)) {
             throw new IllegalArgumentException("Update download URL must be a valid HTTPS URL");
         }
-        Status status = installedVersionCode < minimum ? Status.MINIMUM_VERSION_REQUIRED
-                : installedVersionCode < latest ? Status.UPDATE_AVAILABLE : Status.CURRENT;
-        if (status != Status.CURRENT && url.isEmpty()) {
-            throw new IllegalArgumentException("An update URL is required when an update is available");
-        }
-
         String message = update.optString("message", "Update available");
         if (message.length() > 500) throw new IllegalArgumentException("Update message is too long");
+
+        Status status = installedVersionCode < minimum ? Status.MINIMUM_VERSION_REQUIRED
+                : installedVersionCode < latest ? Status.UPDATE_AVAILABLE : Status.CURRENT;
         return new Result(status, latest, minimum, url, message);
     }
 }
