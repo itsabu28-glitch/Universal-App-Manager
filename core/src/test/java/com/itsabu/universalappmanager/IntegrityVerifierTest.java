@@ -27,6 +27,6 @@ public class IntegrityVerifierTest {
 
     @Test public void rejectsMalformedDigest() {
         assertFalse(IntegrityVerifier.equalsDigest("aabb", "aabb"));
-        assertFalse(IntegrityVerifier.equalsDigest("z".repeat(64), LOWER));
+        assertFalse(IntegrityVerifier.equalsDigest("zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz", LOWER));
     }
 }
