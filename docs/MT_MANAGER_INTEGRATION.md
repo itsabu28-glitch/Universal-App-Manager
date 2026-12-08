@@ -1,18 +1,16 @@
 # MT Manager integration notes
 
-## Important: DEX is not self-starting
-Android loads classes through an app class loader, and application code must call the SDK entry point. A universal Smali patch cannot be guaranteed: launcher activities, lifecycle, multidex layout, obfuscation, API levels, and dependencies differ between apps.
+There are two supported integration routes:
 
-## Recommended workflow
-1. Build and test `:core` as an AAR using the included `:sample` host app.
-2. Confirm popup/config behavior and merged INTERNET permission in the sample.
-3. For apps whose source you control, add the AAR as a Gradle dependency and call the API from the launcher Activity after `super.onCreate()`.
-4. For APK-only apps, inspect the manifest and entry point first. Make a backup and only modify apps you own or are authorized to modify.
-5. Integrate the compiled classes/resources and an app-specific entry-point call. Copying a DEX alone does not make code execute.
-6. Rebuild and sign with a key you control. Re-signing changes the signing identity and can break signature-dependent integrations.
-7. Test installation, first launch, offline behavior, API compatibility, and update metadata.
+1. **APK-only / MT Manager:** use the generated [MT Manager patch kit](MT_MANAGER_PATCH_KIT.md). It contains a standalone `classes.dex` with an automatic ContentProvider startup hook, plus the exact manifest declaration.
+2. **Source project:** add the AAR as a dependency and call the SDK from the host Activity after `super.onCreate()` and after the Activity content is ready.
+
+## Why the DEX needs a startup hook
+
+Android does not execute a DEX file merely because it is present in an APK. The APK must register a component or call code from an existing component. UAM now provides `AutoInitProvider`, which is registered in the manifest and initializes the configuration engine automatically. It waits for a resumed Activity before attempting to show the popup, so no launcher-Activity Smali edit is required for the standard path.
 
 ## Source integration
+
 Add the permission if it is not already merged from the library manifest:
 
 ```xml
@@ -34,5 +32,6 @@ UniversalAppManager.initialize(this, new UniversalAppManager.ConfigCallback() {
 });
 ```
 
-## Current scope
-Implemented: package registry lookup, schema validation, bounded remote JSON, offline cache, native popup, opt-out preference, package/version/certificate identity, update metadata evaluation, demo app, and unit tests. CI and physical-device validation remain necessary before release.
+## Validation status
+
+The CI workflow tests the library, builds the AAR and sample APK, and builds the MT Manager DEX patch kit. Physical-device validation and target-APK compatibility checks are still required.

@@ -4,8 +4,10 @@
 - [x] Release AAR builds successfully
 - [x] Sample debug APK builds successfully
 - [x] AAR contains public API and merged INTERNET permission
+- [ ] MT Manager standalone DEX patch kit builds and is included in CI artifact
 - [ ] Sample app loads its package-specific remote config after the PR is merged to main
 - [ ] First-launch popup displays and scrolls correctly
+- [ ] Automatic ContentProvider startup works in a patched test APK
 - [ ] “Don't show again” persists after process restart
 - [ ] Disabled/unregistered registry entry blocks cached popup config
 - [ ] Signing-certificate mismatch blocks remote and cached config when pinning is configured

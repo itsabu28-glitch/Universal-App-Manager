@@ -26,20 +26,19 @@
 - No automatic APK installation; host app owns update presentation and user action
 - Trusted fingerprint provisioning and server-side enforcement remain future backend work
 
-## Stage 5 — integration and CI (implemented; CI tests and artifacts verified)
+## Stage 5 — MT Manager integration and CI (implementation added; CI verification pending)
 - Sample host application and registry entry
 - JSON Schema documents for registry and app config
 - Unit tests for registry parsing, config validation, cache age, update policy, and SHA-256 helpers
-- GitHub Actions workflow to test, build AAR/demo APK, and upload artifacts
-- Use the authenticated GitHub source-archive API in CI because the repository uses SHA-256 Git objects
-- CI unit tests, release AAR assembly, and sample APK assembly pass
+- Automatic ContentProvider startup hook, avoiding launcher Activity Smali edits for the standard path
+- CI workflow builds AAR, sample APK, and standalone DEX patch kit with manifest instructions
 - Physical-device validation and cross-API testing remain outstanding
 
 ## Stage 6 — release readiness (not complete)
-- CI run succeeded; 48 unit-test methods passed
-- Release AAR and sample debug APK generated and inspected
-- Verify popup behavior, cache expiry/fallback, disabled registry, and update states on-device
-- Confirm sample app's remote registry entry after the PR is merged to main
+- Verify the DEX patch kit build and inspect its contents
+- Test provider startup, popup behavior, cache expiry/fallback, disabled registry, and update states on-device
+- Add the target APK's exact package name and a corresponding remote configuration
+- Test signing and installation behavior with the target APK
 - Add release notes, version tags, and signed distribution only after validation
 
 ## Security boundary
