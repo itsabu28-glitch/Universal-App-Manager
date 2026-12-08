@@ -1,8 +1,15 @@
+# Gradle
 .gradle/
-.idea/
-local.properties
 **/build/
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
 *.iml
-.DS_Store
-.externalNativeBuild/
-.cxx/
+*.hprof
+
+# Signing material and local secrets
+*.jks
+*.keystore
+keystore.properties
+.env

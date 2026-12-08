@@ -1,43 +1,37 @@
 # MT Manager integration notes
 
-## Important: a DEX file does not run just because it is copied into an APK
+There are two supported integration routes:
 
-Android must load the classes through the app's class loader and some application code must call the library entry point. A universal Smali patch cannot be guaranteed because apps differ in launcher activities, lifecycle, multidex layout, obfuscation, Android API level, and dependencies.
+1. **APK-only / MT Manager:** use the generated [MT Manager patch kit](MT_MANAGER_PATCH_KIT.md). It contains a standalone `classes.dex` with an automatic ContentProvider startup hook, plus the exact manifest declaration.
+2. **Source project:** add the AAR as a dependency and call the SDK from the host Activity after `super.onCreate()` and after the Activity content is ready.
 
-## Recommended workflow
+## Why the DEX needs a startup hook
 
-1. Build and test the `:core` Android library as an AAR in a small sample host app.
-2. Confirm the popup/config behavior and network permission in that sample.
-3. For apps whose source project you control, add the AAR as a normal Gradle dependency and call the public entry point from the launcher Activity after `super.onCreate()`.
-4. For APK-only apps, inspect the manifest and launcher Activity first. Make a backup and test only on an app you own or are authorized to modify.
-5. Integrate the compiled classes/resources and the entry-point call using an app-specific adapter. Do not assume copying a `classesN.dex` alone is sufficient.
-6. Rebuild and sign the modified APK with a key you control. This changes the signing identity; apps that depend on the original signature may stop working.
-7. Test installation, first launch, offline behavior, Android version compatibility, and update flow.
+Android does not execute a DEX file merely because it is present in an APK. The APK must register a component or call code from an existing component. UAM now provides `AutoInitProvider`, which is registered in the manifest and initializes the configuration engine automatically. It waits for a resumed Activity before attempting to show the popup, so no launcher-Activity Smali edit is required for the standard path.
 
-## Host app call (source project)
+## Source integration
 
-The host app needs the INTERNET permission in its manifest:
+Add the permission if it is not already merged from the library manifest:
 
 ```xml
 <uses-permission android:name="android.permission.INTERNET" />
 ```
 
-Call the library from the host Activity after `super.onCreate()`:
+Call after the Activity's content is ready:
 
 ```java
 UniversalAppManager.initialize(this, new UniversalAppManager.ConfigCallback() {
-    @Override
-    public void onLoaded(org.json.JSONObject config) {
-        // Next stage: pass validated config to the popup UI.
+    @Override public void onLoaded(org.json.JSONObject config) {
+        UniversalAppManager.showWelcomeIfNeeded(MyActivity.this, config);
+        UpdatePolicy.Result update = UpdatePolicy.evaluate(config, BuildConfig.VERSION_CODE);
+        // The host app decides how to present an available update.
     }
-
-    @Override
-    public void onError(Exception error) {
-        // Continue normal app startup; show a non-blocking offline state if needed.
+    @Override public void onError(Exception error) {
+        // Continue normal startup; do not block the app on remote config.
     }
 });
 ```
 
-## Current implementation scope
+## Validation status
 
-The current core fetches the default JSON and stores the “don't show again” preference. It does not yet render the popup, resolve per-package registry entries, verify the installed signing certificate, or enforce update policy. Those are separate implementation stages.
+The CI workflow tests the library, builds the AAR and sample APK, and builds the MT Manager DEX patch kit. Physical-device validation and target-APK compatibility checks are still required.

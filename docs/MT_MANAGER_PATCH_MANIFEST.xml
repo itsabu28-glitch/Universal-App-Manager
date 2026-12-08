@@ -1,0 +1,10 @@
+<!-- Add this permission under the manifest root if it is absent. -->
+<uses-permission android:name="android.permission.INTERNET" />
+
+<!-- Add this provider inside the existing <application> element.
+     Replace YOUR.PACKAGE.NAME with the target APK's actual applicationId. -->
+<provider
+    android:name="com.itsabu.universalappmanager.AutoInitProvider"
+    android:authorities="YOUR.PACKAGE.NAME.uam-init"
+    android:exported="false"
+    android:initOrder="100" />

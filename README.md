@@ -1,37 +1,59 @@
 # Universal App Manager
 
-Reusable Android library for displaying a configurable app information popup, loading remote JSON configuration, and checking app identity/integrity.
+Android library for remotely configured welcome/social popups, per-package JSON configuration, installed-app identity, and update-policy evaluation.
 
-## Project status
+## Modules
+- `:core`: Android library (minSdk 23, compileSdk 35)
+- `:sample`: host application demonstrating asynchronous SDK initialization and popup rendering
 
-**Stage 1 — foundation created.** This repository currently contains the configuration contract, Android library skeleton, and integration notes. It is not yet a finished APK/DEX and has not been tested inside a host app.
+## Features
+- Exact Android application-ID lookup in a typed remote registry; duplicate and malformed registrations are rejected
+- Strict JSON schema/type checks, HTTPS-only external URLs, bounded 256 KiB responses, and bounded HTTP timeouts
+- Per-package offline cache, accepted only for transient/network failures and only for up to 7 days after successful refresh
+- No stale-cache fallback for registry disablement/unregistration, certificate mismatch, redirects, HTTP client errors, oversized responses, or malformed configuration
+- Optional current APK signing-certificate SHA-256 pinning
+- Native scrollable welcome popup with optional profile text and social links
+- Persistent “don't show again” preference and configurable dismissal behavior
+- Package name, version code, and signing-certificate fingerprint reader
+- Update-policy evaluation for disabled/current/available/minimum-required states; no silent APK download/install
+- MT Manager APK patch kit with a standalone DEX and automatic ContentProvider startup hook
 
-## Repository layout
+## Quick start (source project)
 
-- `config/` — remote JSON configuration and app registry
-- `core/` — reusable Android library (Java)
-- `docs/` — architecture and MT Manager integration notes
+The library manifest contributes the `INTERNET` permission. Add the built AAR to your Android app and call the SDK after the Activity's content is ready:
 
-## First implementation goals
+```java
+UniversalAppManager.initialize(this, new UniversalAppManager.ConfigCallback() {
+    @Override public void onLoaded(org.json.JSONObject config) {
+        UniversalAppManager.showWelcomeIfNeeded(MyActivity.this, config);
+        UpdatePolicy.Result update =
+                UpdatePolicy.evaluate(config, BuildConfig.VERSION_CODE);
+        // The host app decides how to present an available update.
+    }
 
-1. Fetch the app registry and configuration from GitHub Raw over HTTPS.
-2. Match the installed app using its package name.
-3. Display a configurable welcome/social popup.
-4. Persist the user's “don't show again” choice locally.
-5. Add APK/signing-certificate integrity checks.
-6. Add update policy and a mandatory update screen for supported app integrations.
-7. Build and test an AAR first; prepare a DEX integration path only after the library is stable.
+    @Override public void onError(Exception error) {
+        // Keep normal app startup available when remote configuration is unavailable.
+    }
+});
+```
 
-## Important limitations
-
-- A local APK/DEX cannot be made impossible to modify. A determined person controlling the device can patch local checks.
-- A mandatory screen can be enforced reliably only for features/services controlled by a server, not by trusting client-side code alone.
-- Telegram membership checks require a properly configured bot with access to the relevant chat. YouTube subscription status requires an authorized Google/YouTube API flow; opening a channel URL is not proof of subscription.
-- A remote configuration change can update existing fields without rebuilding the library. New configuration features may require a library update.
-- The app must declare the Android `INTERNET` permission. Network requests must run off the main thread.
+For APK-only integration using MT Manager, see [MT Manager patch kit](docs/MT_MANAGER_PATCH_KIT.md). The CI workflow creates `uam-mt-manager-patch-kit.zip` containing `classes.dex`, the manifest snippet, and instructions.
 
 ## Build
 
-Open this repository in Android Studio and build the `core` Android library module. The Android Gradle Plugin version is declared in the root build file.
+Requires JDK 17, Android SDK platform 35/build tools 35.0.0, and Gradle 8.9:
 
-See [MT Manager integration](docs/MT_MANAGER_INTEGRATION.md) before modifying an APK.
+```bash
+gradle :core:testDebugUnitTest
+gradle :core:assembleRelease :sample:assembleDebug
+```
+
+GitHub Actions runs unit tests, assembles the release AAR and sample APK, converts the library classes to a standalone DEX patch, and uploads the artifacts.
+
+See `docs/CONFIGURATION.md`, `docs/UPDATE_POLICY.md`, `docs/SAMPLE_APP.md`, and `docs/MT_MANAGER_INTEGRATION.md`.
+
+## Security and compatibility boundaries
+
+SHA-256 fingerprints identify signing certificates; they do not make a client tamper-proof. Public repository configuration is not a secret store or an unchangeable trust anchor. Do not commit API keys, passwords, or private signing material.
+
+Rebuilding a target APK changes its signature unless the original signing key is available. Android may refuse installation over the original app signed by a different key. The automatic provider hook is generic but not guaranteed to be suitable for every app; the first resumed Activity may be a splash/intermediary screen. Physical-device testing is required before release.
