@@ -69,6 +69,24 @@ jobs:
       - name: Assemble release AAR and sample APK
         run: gradle :core:assembleRelease :sample:assembleDebug --stacktrace
 
+      - name: Build MT Manager DEX patch kit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/mt-manager-patch/dex
+          unzip -p core/build/outputs/aar/core-release.aar classes.jar > build/mt-manager-patch/classes.jar
+          "$ANDROID_HOME/build-tools/35.0.0/d8" \
+            --min-api 23 \
+            --lib "$ANDROID_HOME/platforms/android-35/android.jar" \
+            --output build/mt-manager-patch/dex \
+            build/mt-manager-patch/classes.jar
+          test -s build/mt-manager-patch/dex/classes.dex
+          cp build/mt-manager-patch/dex/classes.dex build/mt-manager-patch/classes.dex
+          cp docs/MT_MANAGER_PATCH_KIT.md build/mt-manager-patch/README.md
+          cp docs/MT_MANAGER_PATCH_MANIFEST.xml build/mt-manager-patch/AndroidManifest-provider-snippet.xml
+          (cd build/mt-manager-patch && zip -q -r ../../uam-mt-manager-patch-kit.zip classes.dex README.md AndroidManifest-provider-snippet.xml)
+          test -s uam-mt-manager-patch-kit.zip
+
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -76,4 +94,5 @@ jobs:
           path: |
             core/build/outputs/aar/*.aar
             sample/build/outputs/apk/debug/*.apk
+            uam-mt-manager-patch-kit.zip
           if-no-files-found: error
