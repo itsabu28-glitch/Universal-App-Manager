@@ -58,7 +58,7 @@ final class ConfigClient {
         } catch (NotRegisteredException | SecurityException | PermanentConfigException error) {
             // Stale cache must never bypass registry decisions, identity checks, or invalid server data.
             throw error;
-        } catch (Exception networkOrTransientError) {
+        } catch (IOException networkOrTransientError) {
             android.content.SharedPreferences prefs =
                     safeContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             String cached = prefs.getString(key, null);
