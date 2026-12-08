@@ -1,9 +1,9 @@
 # Release readiness checklist
 
-- [ ] CI unit tests pass
-- [ ] Release AAR builds successfully
-- [ ] Sample debug APK builds successfully
-- [ ] AAR contains public API and merged INTERNET permission
+- [x] CI unit tests pass (48 unit-test methods)
+- [x] Release AAR builds successfully
+- [x] Sample debug APK builds successfully
+- [x] AAR contains public API and merged INTERNET permission
 - [ ] Sample app loads its package-specific remote config after the PR is merged to main
 - [ ] First-launch popup displays and scrolls correctly
 - [ ] “Don't show again” persists after process restart

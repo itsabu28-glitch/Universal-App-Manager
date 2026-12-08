@@ -4,7 +4,7 @@
 - Android library module and public Java API
 - Remote registry/config examples, SHA-256 helper, MT Manager integration notes
 
-## Stage 2 — configuration engine (implemented; build validation pending)
+## Stage 2 — configuration engine (implemented; CI build verified; runtime QA pending)
 - Resolve exact installed package name against a typed remote registry
 - Reject malformed/duplicate entries and unsafe config paths
 - Load per-app JSON and validate strict field types and URL policy
@@ -26,18 +26,20 @@
 - No automatic APK installation; host app owns update presentation and user action
 - Trusted fingerprint provisioning and server-side enforcement remain future backend work
 
-## Stage 5 — integration and CI (implemented; successful run pending)
+## Stage 5 — integration and CI (implemented; CI tests and artifacts verified)
 - Sample host application and registry entry
 - JSON Schema documents for registry and app config
 - Unit tests for registry parsing, config validation, cache age, update policy, and SHA-256 helpers
 - GitHub Actions workflow to test, build AAR/demo APK, and upload artifacts
-- Trigger a manual workflow run when automated commits do not emit a push event
-- Validate on a physical Android device and across API levels
+- Use the authenticated GitHub source-archive API in CI because the repository uses SHA-256 Git objects
+- CI unit tests, release AAR assembly, and sample APK assembly pass
+- Physical-device validation and cross-API testing remain outstanding
 
 ## Stage 6 — release readiness (not complete)
-- Obtain a successful CI run and resolve any compiler/test failures
-- Inspect generated AAR and demo APK
+- CI run succeeded; 48 unit-test methods passed
+- Release AAR and sample debug APK generated and inspected
 - Verify popup behavior, cache expiry/fallback, disabled registry, and update states on-device
+- Confirm sample app's remote registry entry after the PR is merged to main
 - Add release notes, version tags, and signed distribution only after validation
 
 ## Security boundary
